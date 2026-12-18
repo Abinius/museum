@@ -39,15 +39,34 @@ page_start($title, $desc, '/' . $S . '/', script_font_css($S));
 <form class="search-bar" method="get" action="/<?= h($S) ?>/">
   <input id="q" name="q" type="text" value="<?= h($q) ?>" placeholder="编号｜码位｜名称｜转写｜释义" autocomplete="off" autofocus>
   <?php if ($tag !== ''): ?><input type="hidden" name="tag" value="<?= h($tag) ?>"><?php endif; ?>
-  <button class="btn" type="submit">查询</button>
+  <button class="btn btn-icon" type="submit" aria-label="搜索">
+    <svg viewBox="0 0 1024 1024" width="18" height="18" aria-hidden="true" focusable="false"><path d="M361.130667 658.688a256 256 0 1 1 282.794666-44.672 42.496 42.496 0 0 0-10.368 14.933333c-0.853333 0.682667-1.621333 1.450667-2.389333 2.218667a42.666667 42.666667 0 0 0 0 60.330667l170.666667 170.666666a42.666667 42.666667 0 0 0 60.330666-60.330666l-142.762666-142.762667a341.333333 341.333333 0 1 0-169.344 99.242667 42.666667 42.666667 0 0 0-20.224-82.901334 254.762667 254.762667 0 0 1-168.704-16.725333z" fill="currentColor"/></svg>
+  </button>
 </form>
 
 <?php if ($axes): ?>
+<?php $pill_q = $q !== '' ? '?q=' . urlencode($q) : ''; ?>
 <div class="catbar" aria-label="分类筛选">
-  <a class="cpill<?= $tag === '' ? ' on' : '' ?>" href="/<?= h($S) ?>/<?= $q !== '' ? '?q=' . urlencode($q) : '' ?>">全部<span class="n"><?= count($items) ?></span></a>
+  <a class="cpill<?= $tag === '' ? ' on' : '' ?>" href="/<?= h($S) ?>/<?= $pill_q ?>">全部<span class="n"><?= count($items) ?></span></a>
   <?php foreach ($axes as $t => $n): ?>
   <a class="cpill<?= $tag === $t ? ' on' : '' ?>" href="/<?= h($S) ?>/?tag=<?= urlencode($t) ?><?= $q !== '' ? '&q=' . urlencode($q) : '' ?>"><?= h($t) ?><span class="n"><?= $n ?></span></a>
   <?php endforeach; ?>
+  <?php if (count($axes) > 4): ?>
+  <button class="cpill cpill-more" id="tagMore" type="button" aria-haspopup="dialog" aria-controls="tagModal">更多<span class="n"><?= count($axes) ?></span></button>
+  <?php endif; ?>
+</div>
+
+<div class="tag-modal" id="tagModal" hidden>
+  <div class="tag-modal-mask" data-tagclose></div>
+  <div class="tag-modal-box" role="dialog" aria-modal="true" aria-label="全部分类">
+    <div class="tag-modal-head"><span>全部分类</span><button class="tag-modal-close" type="button" data-tagclose aria-label="关闭">&times;</button></div>
+    <div class="tag-modal-list">
+      <a class="cpill<?= $tag === '' ? ' on' : '' ?>" href="/<?= h($S) ?>/<?= $pill_q ?>">全部<span class="n"><?= count($items) ?></span></a>
+      <?php foreach ($axes as $t => $n): ?>
+      <a class="cpill<?= $tag === $t ? ' on' : '' ?>" href="/<?= h($S) ?>/?tag=<?= urlencode($t) ?><?= $q !== '' ? '&q=' . urlencode($q) : '' ?>"><?= h($t) ?><span class="n"><?= $n ?></span></a>
+      <?php endforeach; ?>
+    </div>
+  </div>
 </div>
 <?php endif; ?>
 

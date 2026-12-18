@@ -70,8 +70,20 @@ function page_start(string $title, string $desc, string $canonical, string $font
       <a href="/<?= h($s) ?>/"<?= (($GLOBALS['CUR_SCRIPT'] ?? '') === $s) ? ' class="on" aria-current="page"' : '' ?>><?= h($info['zh']) ?></a>
       <?php endforeach; ?>
     </nav>
+    <button class="nav-burger" id="navBurger" type="button" aria-label="打开菜单" aria-expanded="false" aria-controls="navOverlay"><span></span><span></span><span></span></button>
   </div>
 </header>
+<div class="nav-overlay" id="navOverlay" hidden>
+  <button class="nav-close" type="button" data-navclose aria-label="关闭菜单">&times;</button>
+  <nav class="nav-full" aria-label="站内菜单">
+    <a href="/"<?= ($GLOBALS['CUR_SCRIPT'] ?? '') === '' ? ' class="on"' : '' ?>>首页</a>
+    <?php foreach (SCRIPTS as $s => $info): ?>
+    <a href="/<?= h($s) ?>/"<?= (($GLOBALS['CUR_SCRIPT'] ?? '') === $s) ? ' class="on"' : '' ?>><?= h($info['zh']) ?></a>
+    <?php endforeach; ?>
+    <a href="/about">关于本馆</a>
+    <a href="/compare">对照检索</a>
+  </nav>
+</div>
 <main class="container main">
 <?php
 }
@@ -96,6 +108,18 @@ function page_end(): void
     </div>
   </div>
 </footer>
+<script>
+(function(){
+  var b=document.getElementById('navBurger'),o=document.getElementById('navOverlay');
+  if(!b||!o)return;
+  function close(){o.hidden=true;document.body.classList.remove('nav-lock');b.setAttribute('aria-expanded','false');}
+  b.addEventListener('click',function(){o.hidden=false;document.body.classList.add('nav-lock');b.setAttribute('aria-expanded','true');});
+  o.addEventListener('click',function(e){
+    if(e.target.closest('[data-navclose]')||e.target.closest('.nav-full a'))close();
+  });
+  document.addEventListener('keydown',function(e){if(e.key==='Escape'&&!o.hidden)close();});
+})();
+</script>
 </body>
 </html>
 <?php
