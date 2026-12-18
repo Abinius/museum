@@ -182,6 +182,19 @@ with sync_playwright() as p:
             pg.goto(BASE + s + "/c/12000/", wait_until="networkidle")
             check(tag + "-详情合体词", "所在词" in (pg.text_content(".detail .dl") or ""))
 
+    # ===== 深挖数据：契丹词组 / 粟特语义 =====
+    pg.goto(BASE + "khitan/", wait_until="networkidle")
+    check("契丹-词条区9119", "9119" in (pg.text_content(".words .seclabel") or ""), pg.text_content(".words .seclabel"))
+    wc = pg.locator(".words .card").count()
+    check("契丹-词条渲染≤300", 0 < wc <= 300, wc)
+    check("契丹-词条超限提示", pg.locator(".words .count").count() == 1)
+    pg.fill("#q", "北"); pg.press("#q", "Enter"); pg.wait_for_load_state("networkidle")
+    check("契丹-词组释义检索命中", pg.locator(".words .card").count() >= 1)
+    pg.goto(BASE + "sogdian/", wait_until="networkidle")
+    descs = pg.eval_on_selector_all(".grid .card .desc", "els=>els.slice(0,42).filter(e=>e.textContent.trim()).length")
+    check("粟特-字形释义全覆盖", descs >= 40, descs)
+    check("粟特-词组6条", pg.locator(".words .card").count() == 6)
+
     # ===== 附带页面 =====
     for path, key in [("about", "关于"), ("compare", "对照"), ("sitemap.xml", "sitemap")]:
         r = pg.goto(BASE + path, wait_until="domcontentloaded")

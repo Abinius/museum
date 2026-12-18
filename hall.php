@@ -106,24 +106,34 @@ page_start($title, $desc, '/' . $S . '/', script_font_css($S));
 <?php endif; ?>
 
 <?php
-// 词条区：蒙古字韵（spelling/rhyme/tone/chars）与女真译语（zh/rd/cat）两种形状
+// 词条区：蒙古字韵（spelling/rhyme/tone/chars）、女真译语（zh/rd/cat）、契丹词组（glyph/ids/zh）三种形状
+// 超过 300 条只渲染前 300，避免超长页面；全量仍可检索
 if ($wlist):
+    $wshow = count($wlist) > 300 ? array_slice($wlist, 0, 300) : $wlist;
 ?>
 <section class="words">
-  <div class="seclabel"><span>詞條 · <?= count($wlist) ?></span></div>
+  <div class="seclabel"><span>詞條 · <?= count($wshow) ?><?= count($wlist) > 300 ? ' / ' . count($wlist) : '' ?></span></div>
+  <?php if (count($wlist) > 300): ?><div class="count">篇幅所限，仅展示前 300 条，其余请用上方搜索框检索</div><?php endif; ?>
   <div class="grid">
-  <?php foreach ($wlist as $w):
+  <?php foreach ($wshow as $w):
       if (isset($w['spelling'])) {
           $head = (string) $w['spelling'];
           $sub  = $w['rhyme'] . ' ' . $w['tone'];
           $body = implode('', array_column($w['chars'] ?? [], 'char'));
+          $fam  = $S;
+      } elseif (isset($w['glyph'])) {
+          $head = (string) $w['glyph'];
+          $sub  = (string) ($w['zh'] !== '' ? $w['zh'] : ($w['src'] ?? ''));
+          $body = (string) ($w['zh'] !== '' ? ($w['src'] ?? '') . ' · ' . $w['ids'] : $w['ids']);
+          $fam  = $S;
       } else {
           $head = (string) ($w['zh'] ?? '');
           $sub  = (string) ($w['cat'] ?? '');
           $body = (string) ($w['rd'] ?? '');
+          $fam  = '';
       }
   ?>
-    <div class="card word-card" data-script="<?= isset($w['spelling']) ? h($S) : '' ?>">
+    <div class="card word-card" data-script="<?= h($fam) ?>">
       <div class="g"><?= h($head) ?></div>
       <div class="id"><?= h($sub) ?></div>
       <div class="desc"><?= h($body) ?></div>

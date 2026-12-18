@@ -157,7 +157,7 @@ function search_items(string $script, string $q): array
     return $out;
 }
 
-/** 词条检索：蒙古字韵（拼写/韵部/声调/汉字/音值）与女真译语（释义/读音/门类） */
+/** 词条检索：蒙古字韵（拼写/韵部/声调/汉字/音值）、女真译语（释义/读音/门类）、契丹词组（字形/序号/释义） */
 function search_words(string $script, string $q): array
 {
     if ($q === '') {
@@ -169,6 +169,8 @@ function search_words(string $script, string $q): array
         if (isset($w['chars'])) {
             $hay = $w['spelling'] . ' ' . $w['rhyme'] . ' ' . $w['tone'] . ' '
                 . implode(' ', array_map(fn($c) => implode(' ', array_filter($c, 'is_string')), $w['chars']));
+        } elseif (isset($w['glyph'])) {
+            $hay = ($w['glyph'] ?? '') . ' ' . ($w['ids'] ?? '') . ' ' . ($w['zh'] ?? '') . ' ' . ($w['src'] ?? '');
         } else {
             $hay = ($w['zh'] ?? '') . ' ' . ($w['rd'] ?? '') . ' ' . ($w['cat'] ?? '');
         }
