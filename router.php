@@ -22,7 +22,7 @@ foreach ($routes as $prefix => $file) {
     }
 }
 
-if (preg_match('#^/([a-z]+)/c/[0-9A-Fa-f]+/?$#', $path) && preg_match('#^/([a-z]+)/#', $path, $sm) && in_array($sm[1], array_keys(SCRIPTS), true)) {
+if (preg_match('#^/([a-z]+)/c/(?:[0-9A-F]+|G[0-9A-F]+)/?$#', $path) && preg_match('#^/([a-z]+)/#', $path, $sm) && in_array($sm[1], array_keys(SCRIPTS), true)) {
     require __DIR__ . '/detail.php';
     return true;
 }

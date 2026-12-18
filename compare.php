@@ -41,7 +41,7 @@ page_start('概念对照 · ' . SITE_NAME, '同一概念在多种古文字中的
   <div class="seclabel"><span><?= h(SCRIPTS[$s]['zh']) ?> · <?= count($list) ?></span></div>
   <div class="grid">
     <?php foreach ($list as $it): ?>
-    <a class="card" href="/<?= h($s) ?>/c/<?= h((string) ($it['cp'] ?? '')) ?>/">
+    <a class="card" href="<?= h(item_url($s, $it)) ?>">
       <div class="g" data-script="<?= h($s) ?>"><?= h($it['glyph'] ?: '○') ?></div>
       <div class="desc"><?= h($it['gloss'] ?? '') ?></div>
     </a>

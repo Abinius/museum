@@ -84,7 +84,7 @@ page_start($title, $desc, '/' . $S . '/', script_font_css($S));
 </div>
 <?php endif; ?>
 
-<div class="count" aria-live="polite"><?= count($list) ?> / <?= count($items) ?><a class="rand-link" href="/<?= h($S) ?>/c/<?= h($items[array_rand($items)]['cp'] ?? '') ?>/">随机一字 →</a></div>
+<div class="count" aria-live="polite"><?= count($list) ?> / <?= count($items) ?><a class="rand-link" href="<?= h(item_url($S, $items[array_rand($items)])) ?>">随机一字 →</a></div>
 
 <?php if (!$list && !$wlist): ?>
 <div class="empty">查无此符</div>
@@ -96,7 +96,7 @@ page_start($title, $desc, '/' . $S . '/', script_font_css($S));
     $id    = (string) ($it['id'] ?? '');
     $gloss = (string) ($it['gloss'] ?? '');
 ?>
-  <a class="card" href="/<?= h($S) ?>/c/<?= h((string) ($it['cp'] ?? '')) ?>/">
+  <a class="card" href="<?= h(item_url($S, $it)) ?>">
     <div class="g" data-script="<?= h($S) ?>"><?= h($glyph !== '' ? $glyph : '○') ?></div>
     <?php if ($id !== ''): ?><div class="id"><?= h($id) ?></div><?php endif; ?>
     <?php if ($gloss !== ''): ?><div class="desc"><?= h($gloss) ?></div><?php endif; ?>

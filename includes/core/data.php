@@ -105,6 +105,32 @@ function script_words(string $script): array
     return script_data($script)['words'] ?? [];
 }
 
+/** 字形码点，空格分隔（无字形返回空） */
+function glyph_cps(array $it): string
+{
+    $out = [];
+    foreach (mb_str_split((string) ($it['glyph'] ?? ''), 1, 'UTF-8') as $ch) {
+        $out[] = 'U+' . strtoupper(dechex(mb_ord($ch, 'UTF-8')));
+    }
+    return implode(' ', $out);
+}
+
+/** 详情页键：有码位用码位，否则（合体/变体字形）用字形码点序列 G<hex> */
+function item_key(array $it): string
+{
+    $cp = strtoupper(trim((string) ($it['cp'] ?? '')));
+    if ($cp !== '') {
+        return $cp;
+    }
+    $hex = str_replace(' ', '', str_replace('U+', '', glyph_cps($it)));
+    return $hex !== '' ? 'G' . $hex : '';
+}
+
+function item_url(string $script, array $it): string
+{
+    return '/' . $script . '/c/' . item_key($it) . '/';
+}
+
 /** 检索：编号 / 码位 / 名称 / 转写 / 释义 / 标签 全字段模糊匹配 */
 function search_items(string $script, string $q): array
 {

@@ -3,7 +3,7 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/includes/core/layout.php';
 
-preg_match('#^/([a-z]+)/c/([0-9A-Fa-f]+)/?$#', parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH), $m);
+preg_match('#^/([a-z]+)/c/((?:[0-9A-F]+)|(?:G[0-9A-F]+))/?$#', parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH), $m);
 $S  = $m[1] ?? '';
 $cp = strtoupper($m[2] ?? '');
 if (!isset(SCRIPTS[$S])) {
@@ -16,7 +16,7 @@ $GLOBALS['CUR_SCRIPT'] = $S;
 $items = script_items($S);
 $idx = null;
 foreach ($items as $i => $it) {
-    if (strtoupper((string) ($it['cp'] ?? '')) === $cp) {
+    if (item_key($it) === $cp) {
         $idx = $i;
         break;
     }
@@ -30,18 +30,20 @@ $it   = $items[$idx];
 $prev = $idx > 0 ? $items[$idx - 1] : null;
 $next = $idx < count($items) - 1 ? $items[$idx + 1] : null;
 $info = SCRIPTS[$S];
+$cps  = glyph_cps($it);
+$ucp  = str_starts_with($cp, 'G') ? $cps : 'U+' . $cp;
 
-$title = ($it['gloss'] ?: ($it['name'] ?: 'U+' . $cp)) . ' · ' . $info['zh'] . ' · ' . SITE_NAME;
-$desc  = mb_substr(trim(($it['gloss'] ?? '') . ' ' . ($it['name'] ?? '') . ' U+' . $cp), 0, 150, 'UTF-8');
+$title = ($it['gloss'] ?: ($it['name'] ?: $ucp)) . ' · ' . $info['zh'] . ' · ' . SITE_NAME;
+$desc  = mb_substr(trim(($it['gloss'] ?? '') . ' ' . ($it['name'] ?? '') . ' ' . $ucp), 0, 150, 'UTF-8');
 
-page_start($title, $desc, '/' . $S . '/c/' . $cp . '/', script_font_css($S));
+page_start($title, $desc, item_url($S, $it), script_font_css($S));
 ?>
 <section class="detail">
   <nav class="crumb" aria-label="面包屑"><a href="/<?= h($S) ?>/">← <?= h($info['zh']) ?></a></nav>
   <div class="big" data-script="<?= h($S) ?>"><?= h($it['glyph'] ?: '○') ?></div>
-  <button class="btn btn-copy" id="copyGlyph" type="button" data-glyph="<?= h($it['glyph'] ?: '') ?>" data-cp="U+<?= h($cp) ?>">复制字形</button>
+  <button class="btn btn-copy" id="copyGlyph" type="button" data-glyph="<?= h($it['glyph'] ?: '') ?>" data-cp="<?= h($ucp) ?>">复制字形</button>
   <?php if ($it['id']): ?><div class="mid"><?= h($it['id']) ?></div><?php endif; ?>
-  <div class="uname">U+<?= h($cp) ?><?= $it['name'] ? ' · ' . h($it['name']) : '' ?></div>
+  <div class="uname"><?= h($ucp) ?><?= $it['name'] ? ' · ' . h($it['name']) : '' ?></div>
   <dl class="dl">
     <?php if ($it['gloss']): ?><dt>释义</dt><dd><?= h($it['gloss']) ?></dd><?php endif; ?>
     <?php if (($it['reading']['translit'] ?? '')): ?><dt>转写</dt><dd><?= h($it['reading']['translit']) ?></dd><?php endif; ?>
@@ -59,8 +61,8 @@ page_start($title, $desc, '/' . $S . '/c/' . $cp . '/', script_font_css($S));
     <?php if ($it['tags']): ?><dt>分类</dt><dd><?= h(implode(' · ', $it['tags'])) ?></dd><?php endif; ?>
   </dl>
   <div class="stepper">
-    <?php if ($prev): ?><a class="prev" href="/<?= h($S) ?>/c/<?= h(strtoupper((string) ($prev['cp'] ?? ''))) ?>/" rel="prev">← <?= h($prev['gloss'] ?: ($prev['name'] ?: 'U+' . $prev['cp'])) ?></a><?php endif; ?>
-    <?php if ($next): ?><a class="next" href="/<?= h($S) ?>/c/<?= h(strtoupper((string) ($next['cp'] ?? ''))) ?>/" rel="next"><?= h($next['gloss'] ?: ($next['name'] ?: 'U+' . $next['cp'])) ?> →</a><?php endif; ?>
+    <?php if ($prev): ?><a class="prev" href="<?= h(item_url($S, $prev)) ?>" rel="prev">← <?= h($prev['gloss'] ?: ($prev['name'] ?: glyph_cps($prev))) ?></a><?php endif; ?>
+    <?php if ($next): ?><a class="next" href="<?= h(item_url($S, $next)) ?>" rel="next"><?= h($next['gloss'] ?: ($next['name'] ?: glyph_cps($next))) ?> →</a><?php endif; ?>
   </div>
 </section>
 
