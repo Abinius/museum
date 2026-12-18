@@ -47,9 +47,15 @@ page_start($title, $desc, '/' . $S . '/c/' . $cp . '/', script_font_css($S));
     <?php if (($it['reading']['translit'] ?? '')): ?><dt>转写</dt><dd><?= h($it['reading']['translit']) ?></dd><?php endif; ?>
     <?php if (($it['reading']['ipa'] ?? '')): ?><dt>IPA</dt><dd><?= h($it['reading']['ipa']) ?></dd><?php endif; ?>
     <?php if (!empty($it['reading']['values'])): ?><dt>读音</dt><dd><?= h(implode(' · ', $it['reading']['values'])) ?></dd><?php endif; ?>
-    <?php foreach (($it['ext'] ?? []) as $k => $v): if ($v === '' || $v === null || is_array($v) || is_bool($v)) continue; ?>
-    <dt><?= h($k) ?></dt><dd><?= h((string) $v) ?></dd>
-    <?php endforeach; ?>
+    <?php $ext_label = ['gloss_en' => '英译', 'lemmas' => '词目', 'in_words' => '所在词']; ?>
+    <?php foreach (($it['ext'] ?? []) as $k => $v): if ($v === '' || $v === null || is_bool($v)) continue;
+      if (is_array($v)):
+        $rows = array_values(array_filter(array_map(fn($r) => is_array($r) ? implode(' — ', array_filter(array_map('strval', $r))) : (string) $r, $v)));
+        if (!$rows) continue; ?>
+    <dt><?= h($ext_label[$k] ?? $k) ?></dt><dd><?= h(implode("\n", array_unique($rows))) ?></dd>
+    <?php else: ?>
+    <dt><?= h($ext_label[$k] ?? $k) ?></dt><dd><?= h((string) $v) ?></dd>
+    <?php endif; endforeach; ?>
     <?php if ($it['tags']): ?><dt>分类</dt><dd><?= h(implode(' · ', $it['tags'])) ?></dd><?php endif; ?>
   </dl>
   <div class="stepper">

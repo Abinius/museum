@@ -7,8 +7,8 @@
 | 馆 | 字形数 | 数据源 |
 |---|---|---|
 | 圣书体 | 786 | deadscripts Gardiner |
-| 楔形文字 | 2215（981 合体） | deadscripts Unicode 签名 + 读音 |
-| 八思巴 | 48 | deadscripts 字母音值 |
+| 楔形文字 | 2215（981 合体 · 880 有英译 · 500 有合体词） | deadscripts Unicode 签名 + ePSD2 OntoLex |
+| 八思巴 | 48（2140 蒙古字韵词条） | deadscripts 字母音值 + nk2028/menggu-ziyun-data |
 | 回鹘 | 21 | deadscripts 字母音值 |
 | 契丹小字 | 471 | deadscripts Kane 2009 |
 | 女真文 | 914（482 有释义 · 806 有读音 · 1955 词） | deadscripts 五 JSON 归一化 |
@@ -29,6 +29,14 @@ php -S 127.0.0.1:8091 router.php
 ```bash
 python -I build/normalize.py          # 七馆（圣书/楔形/八思巴/回鹘/契丹/粟特/旧粟特）
 python -I build/normalize_jurchen.py  # 女真馆
+python -I build/cuneiform_semantics.py    # 楔形语义层（ePSD2 英译+合体词）
+python -I build/normalize_phagspa_menggu.py  # 八思巴蒙古字韵词条
+```
+
+## 测试
+
+```bash
+python tests/e2e.py  # Playwright 全站 E2E，134 项
 ```
 
 ## 结构

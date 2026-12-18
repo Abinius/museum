@@ -19,7 +19,6 @@ $items = script_items($S);
 $q     = mb_substr(trim((string) ($_GET['q'] ?? '')), 0, 100, 'UTF-8');
 $tag   = trim((string) ($_GET['tag'] ?? ''));
 
-// 检索限流：超限返回 429
 if ($q !== '' && rate_limited()) {
     http_response_code(429);
     page_start('请求过于频繁 · ' . SITE_NAME, '请求过于频繁，请稍后再试。', '/' . $S . '/', '', true);
@@ -28,7 +27,13 @@ if ($q !== '' && rate_limited()) {
     exit;
 }
 
-$list = $q !== '' ? search_items($S, $q) : $items;
+if ($q !== '') {
+    $list  = search_items($S, $q);
+    $wlist = search_words($S, $q);
+} else {
+    $list  = $items;
+    $wlist = script_words($S);
+}
 if ($tag !== '') {
     $list = array_values(array_filter($list, fn($it) => in_array($tag, $it['tags'] ?? [], true)));
 }
@@ -81,9 +86,10 @@ page_start($title, $desc, '/' . $S . '/', script_font_css($S));
 
 <div class="count" aria-live="polite"><?= count($list) ?> / <?= count($items) ?><a class="rand-link" href="/<?= h($S) ?>/c/<?= h($items[array_rand($items)]['cp'] ?? '') ?>/">随机一字 →</a></div>
 
-<?php if (!$list): ?>
+<?php if (!$list && !$wlist): ?>
 <div class="empty">查无此符</div>
-<?php else: ?>
+<?php endif; ?>
+<?php if ($list): ?>
 <div class="grid">
 <?php foreach ($list as $it):
     $glyph = (string) ($it['glyph'] ?? '');
@@ -97,6 +103,34 @@ page_start($title, $desc, '/' . $S . '/', script_font_css($S));
   </a>
 <?php endforeach; ?>
 </div>
+<?php endif; ?>
+
+<?php
+// 词条区：蒙古字韵（spelling/rhyme/tone/chars）与女真译语（zh/rd/cat）两种形状
+if ($wlist):
+?>
+<section class="words">
+  <div class="seclabel"><span>詞條 · <?= count($wlist) ?></span></div>
+  <div class="grid">
+  <?php foreach ($wlist as $w):
+      if (isset($w['spelling'])) {
+          $head = (string) $w['spelling'];
+          $sub  = $w['rhyme'] . ' ' . $w['tone'];
+          $body = implode('', array_column($w['chars'] ?? [], 'char'));
+      } else {
+          $head = (string) ($w['zh'] ?? '');
+          $sub  = (string) ($w['cat'] ?? '');
+          $body = (string) ($w['rd'] ?? '');
+      }
+  ?>
+    <div class="card word-card" data-script="<?= isset($w['spelling']) ? h($S) : '' ?>">
+      <div class="g"><?= h($head) ?></div>
+      <div class="id"><?= h($sub) ?></div>
+      <div class="desc"><?= h($body) ?></div>
+    </div>
+  <?php endforeach; ?>
+  </div>
+</section>
 <?php endif; ?>
 
 <script src="/assets/hall.js?v=<?= ASSET_VER ?>"></script>

@@ -17,6 +17,7 @@ SCRIPTS = [
     ("jurchen", "女真文", "Jurchen"),
     ("sogdian", "粟特文", "NotoSansSogdian"),
 ]
+WORDS = {"phagspa": "一東", "jurchen": "天晴"}
 
 results, errors = [], []
 def check(name, ok, detail=""):
@@ -142,6 +143,15 @@ with sync_playwright() as p:
         # 计数行
         cnt = pg.text_content(".count") or ""
         check(tag + "-计数行", ("/" in cnt) and cnt.strip().split("/")[0].strip().isdigit(), cnt)
+        # 词条区（蒙古字韵 / 女真译语）
+        if s in WORDS:
+            wc = pg.locator(".words .word-card")
+            check(tag + "-词条区", wc.count() > 100, wc.count())
+            check(tag + "-词条有字头", pg.eval_on_selector(".words .word-card .g", "el=>el.textContent.trim().length>0"))
+            check(tag + "-词条数在标题", str(wc.count()) in (pg.text_content(".words .seclabel") or ""))
+            pg.fill("#q", WORDS[s]); pg.press("#q", "Enter"); pg.wait_for_load_state("networkidle")
+            check(tag + "-词条检索", pg.locator(".words .word-card").count() > 0)
+            pg.fill("#q", ""); pg.press("#q", "Enter"); pg.wait_for_load_state("networkidle")
         # 检索
         if total > 3:
             pg.fill("#q", "###"); pg.press("#q", "Enter"); pg.wait_for_load_state("networkidle")
@@ -159,7 +169,15 @@ with sync_playwright() as p:
             check(tag + "-详情大字形", pg.eval_on_selector(".detail .big", "el=>el&&el.textContent.trim().length>0"))
             check(tag + "-详情字段表", pg.locator(".detail .dl dd").count() >= 1)
             check(tag + "-详情上下字导航", pg.locator(".stepper a").count() >= 1)
-            pg.go_back(wait_until="networkidle")
+        # 楔形语义层：英文检索 / 英文释义 / 合体词
+        if s == "cuneiform":
+            pg.goto(BASE + s + "/", wait_until="networkidle")
+            pg.fill("#q", "king"); pg.press("#q", "Enter"); pg.wait_for_load_state("networkidle")
+            check(tag + "-英文检索", pg.locator(".card").count() > 0)
+            pg.goto(BASE + s + "/c/12217/", wait_until="networkidle")
+            check(tag + "-详情英文释义", "king" in (pg.text_content(".detail .dl") or ""))
+            pg.goto(BASE + s + "/c/12000/", wait_until="networkidle")
+            check(tag + "-详情合体词", "所在词" in (pg.text_content(".detail .dl") or ""))
 
     # ===== 附带页面 =====
     for path, key in [("about", "关于"), ("compare", "对照"), ("sitemap.xml", "sitemap")]:

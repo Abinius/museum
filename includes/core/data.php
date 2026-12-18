@@ -100,6 +100,11 @@ function museum_stats(): array
     return $out;
 }
 
+function script_words(string $script): array
+{
+    return script_data($script)['words'] ?? [];
+}
+
 /** 检索：编号 / 码位 / 名称 / 转写 / 释义 / 标签 全字段模糊匹配 */
 function search_items(string $script, string $q): array
 {
@@ -111,14 +116,38 @@ function search_items(string $script, string $q): array
     $out = [];
     foreach ($items as $it) {
         $r = $it['reading'] ?? [];
+        $ext = $it['ext'] ?? [];
         $hay = mb_strtolower(
             ($it['id'] ?? '') . ' ' . ($it['cp'] ?? '') . ' ' . ($it['name'] ?? '') . ' '
             . ($it['gloss'] ?? '') . ' ' . implode(' ', ($it['tags'] ?? [])) . ' '
-            . ($r['translit'] ?? '') . ' ' . ($r['ipa'] ?? '') . ' ' . implode(' ', ($r['values'] ?? [])),
+            . ($r['translit'] ?? '') . ' ' . ($r['ipa'] ?? '') . ' ' . implode(' ', ($r['values'] ?? [])) . ' '
+            . ($ext['gloss_en'] ?? ''),
             'UTF-8'
         );
         if (str_contains($hay, $ql)) {
             $out[] = $it;
+        }
+    }
+    return $out;
+}
+
+/** 词条检索：蒙古字韵（拼写/韵部/声调/汉字/音值）与女真译语（释义/读音/门类） */
+function search_words(string $script, string $q): array
+{
+    if ($q === '') {
+        return script_words($script);
+    }
+    $ql = mb_strtolower($q, 'UTF-8');
+    $out = [];
+    foreach (script_words($script) as $w) {
+        if (isset($w['chars'])) {
+            $hay = $w['spelling'] . ' ' . $w['rhyme'] . ' ' . $w['tone'] . ' '
+                . implode(' ', array_map(fn($c) => implode(' ', array_filter($c, 'is_string')), $w['chars']));
+        } else {
+            $hay = ($w['zh'] ?? '') . ' ' . ($w['rd'] ?? '') . ' ' . ($w['cat'] ?? '');
+        }
+        if (str_contains(mb_strtolower($hay, 'UTF-8'), $ql)) {
+            $out[] = $w;
         }
     }
     return $out;
