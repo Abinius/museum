@@ -31,10 +31,6 @@ python -I build/normalize.py          # 七馆（圣书/楔形/八思巴/回鹘/
 python -I build/normalize_jurchen.py  # 女真馆
 ```
 
-## 部署
-
-nginx 配置见 `deploy/nginx.conf.tpl`，目标 `/www/wwwroot/museum.voue.cn`，北京 ECS i-2zebjtn638u36wi9m7m7，与 voue.cn 同机。
-
 ## 结构
 
 ```
