@@ -149,7 +149,11 @@ body.nav-lock{overflow:hidden;}
   .hero-latin{font-size:23px;}
   .hero-slogan{font-size:14px;letter-spacing:.22em;}
   .wing-glyph{height:78px;font-size:62px;}
-  .wings{padding:12px 0 30px;}
+  .wings{padding:12px 0 30px;grid-template-columns:repeat(2,1fr);gap:12px;}
+  .wing{padding:22px 12px 16px;text-align:center;}
+  .wing h2{font-size:16px;letter-spacing:.1em;}
+  .wing-glyph{justify-content:center;}
+  .wing-stats{font-size:11px;}
   .grid{grid-template-columns:repeat(auto-fill,minmax(96px,1fr));}
   .detail .big{font-size:88px;}
   .faq{padding:8px 0 40px;}
