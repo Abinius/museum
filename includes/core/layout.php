@@ -125,7 +125,7 @@ function page_end(): void
 <?php
 }
 
-/** 某馆 @font-face 声明块 */
+/** 某馆 @font-face 声明块；回鹘馆数据为粟特码位，附 Sogdian 字体兜底 */
 function script_font_css(string $script): string
 {
     $families = [
@@ -140,6 +140,12 @@ function script_font_css(string $script): string
     if (!isset($families[$script])) {
         return '';
     }
+    $out = [];
     [$fam, $file, $fmt] = $families[$script];
-    return "@font-face{font-family:'{$fam}';src:url('/{$file}') format('{$fmt}');font-display:swap;}";
+    $out[] = "@font-face{font-family:'{$fam}';src:url('/{$file}') format('{$fmt}');font-display:swap;}";
+    if ($script === 'uyghur') {
+        [, $sf, $sfmt] = $families['sogdian'];
+        $out[] = "@font-face{font-family:'NotoSansSogdian';src:url('/{$sf}') format('{$sfmt}');font-display:swap;}";
+    }
+    return implode('', $out);
 }

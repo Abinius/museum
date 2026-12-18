@@ -58,7 +58,7 @@ a{color:inherit;text-decoration:none;}
 [data-script="egyptian"]{font-family:'NotoSansEgyptian';}
 [data-script="cuneiform"]{font-family:'NotoSansCuneiform';}
 [data-script="phagspa"]{font-family:'NotoSansPhagsPa';}
-[data-script="uyghur"]{font-family:'NotoSerifOldUyghur';}
+[data-script="uyghur"]{font-family:'NotoSerifOldUyghur','NotoSansSogdian';}
 [data-script="khitan"]{font-family:'KhitanSmallLinear';}
 [data-script="jurchen"]{font-family:'Jurchen';}
 [data-script="sogdian"]{font-family:'NotoSansSogdian';}
