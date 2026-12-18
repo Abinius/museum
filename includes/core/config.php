@@ -25,7 +25,7 @@ function museum_load_env(string $file): array
     return $out;
 }
 
-$ENV = museum_load_env(dirname(__DIR__) . '/.env');
+$ENV = museum_load_env(dirname(__DIR__, 2) . '/.env');
 
 function cfg(string $key, string $default = ''): string
 {

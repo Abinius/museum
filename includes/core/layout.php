@@ -64,7 +64,7 @@ function page_start(string $title, string $desc, string $canonical, string $font
 <body>
 <header class="site-header">
   <div class="container header-inner">
-    <a class="brand" href="/" aria-label="返回首页"><span class="brand-mark" aria-hidden="true"><?= h(BRAND) ?><em>.</em></span></a>
+    <a class="brand" href="/" aria-label="返回首页"><span class="brand-mark" aria-hidden="true"><?= h(BRAND) ?><?php if (preg_match('/^[\x20-\x7e]+$/', BRAND)): ?><em>.</em><?php endif; ?></span><span class="brand-sub"><?= h(trim(ltrim(trim(mb_substr(SITE_NAME, mb_strlen(BRAND))), ' ·')) ?: SITE_NAME) ?></span></a>
     <nav class="topnav" aria-label="馆">
       <?php foreach (SCRIPTS as $s => $info): ?>
       <a href="/<?= h($s) ?>/"<?= (($GLOBALS['CUR_SCRIPT'] ?? '') === $s) ? ' class="on" aria-current="page"' : '' ?>><?= h($info['zh']) ?></a>
@@ -82,7 +82,8 @@ function page_end(): void
 <footer class="site-footer">
   <div class="container">
     <div class="colophon">
-      <?php if (SITE_COPYRIGHT !== ''): ?><p><?= h(SITE_COPYRIGHT) ?></p><?php endif; ?>
+      <?php if (SITE_COPYRIGHT !== ''): ?><p class="brand-line"><?= h(SITE_COPYRIGHT) ?></p><?php endif; ?>
+      <p class="credit">字体与数据 Noto × 5 · BabelStone Khitan Small（均 OFL-1.1） · AlariXuwasun Jurchen · Gardiner · LAK/MZL · Kane 2009 · 古今文字集成 · UCD</p>
       <?php if (ICP_BEIAN !== '' || GONGAN_BEIAN !== ''): ?>
       <p class="beian">
         <?php if (ICP_BEIAN !== ''): ?><a href="<?= h(ICP_URL) ?>" target="_blank" rel="noopener noreferrer"><?= h(ICP_BEIAN) ?></a><?php endif; ?>
