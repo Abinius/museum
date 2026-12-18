@@ -40,13 +40,13 @@ if ($tag !== '') {
 $axes = script_axes($S);
 arsort($axes);
 
-$title = $info['zh'] . ' · ' . SITE_NAME;
+$title = BRAND_HEAD . ' · ' . $info['zh'];
 $desc  = ($meta['description'] ?? '') !== '' ? (string) $meta['description'] : $info['zh'] . '字形、读音与释义。';
 
 page_start($title, $desc, '/' . $S . '/', script_font_css($S));
 ?>
 <section class="hall-head">
-  <h1><?= h($info['zh']) ?></h1>
+  <h1><?= h(BRAND_HEAD) ?> · <?= h($info['zh']) ?></h1>
   <div class="hall-en"><?= h($info['en']) ?></div>
 </section>
 

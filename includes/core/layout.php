@@ -64,7 +64,7 @@ function page_start(string $title, string $desc, string $canonical, string $font
 <body>
 <header class="site-header">
   <div class="container header-inner">
-    <a class="brand" href="/" aria-label="返回首页"><span class="brand-mark" aria-hidden="true"><?= h(BRAND) ?><?php if (preg_match('/^[\x20-\x7e]+$/', BRAND)): ?><em>.</em><?php endif; ?></span><span class="brand-sub"><?= h(trim(ltrim(trim(mb_substr(SITE_NAME, mb_strlen(BRAND))), ' ·')) ?: SITE_NAME) ?></span></a>
+    <a class="brand" href="/" aria-label="返回首页"><span class="brand-mark" aria-hidden="true"><?= h(BRAND) ?><?php if (preg_match('/^[\x20-\x7e]+$/', BRAND)): ?><em>.</em><?php endif; ?></span></a>
     <nav class="topnav" aria-label="馆">
       <?php foreach (SCRIPTS as $s => $info): ?>
       <a href="/<?= h($s) ?>/"<?= (($GLOBALS['CUR_SCRIPT'] ?? '') === $s) ? ' class="on" aria-current="page"' : '' ?>><?= h($info['zh']) ?></a>

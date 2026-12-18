@@ -107,7 +107,8 @@ function friend_links(): array
 
 define('SITE_URL', rtrim(cfg('SITE_URL', 'http://127.0.0.1:8091'), '/'));
 define('BRAND', cfg('BRAND', 'museum'));
-define('HERO_TEXT', cfg('HERO_TEXT', '掌中珠 · 古文字馆'));
+define('HERO_TEXT', cfg('HERO_TEXT', '掌中珠 · 古文字'));
+define('BRAND_HEAD', explode(' · ', HERO_TEXT)[0]);
 define('SITE_NAME', cfg('SITE_NAME', '掌中珠 · 古文字馆'));
 define('SITE_TITLE', cfg('SITE_TITLE', '掌中珠 · 古文字馆 — 七种死文字查询'));
 define('SITE_COPYRIGHT', cfg('SITE_COPYRIGHT', ''));
