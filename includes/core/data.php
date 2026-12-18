@@ -1,0 +1,124 @@
+<?php
+declare(strict_types=1);
+
+require_once __DIR__ . '/config.php';
+
+/**
+ * 古文字馆 — 统一数据层。
+ * 每馆一个 data/{script}.json，统一 schema：
+ *   {meta:{script,font,count,axes[]}, items:[{glyph,cp,id,name,reading,gloss,tags,ext}], index:{by_id,by_cp,by_tag}}
+ */
+
+const SCRIPTS = [
+    'egyptian'   => ['zh' => '圣书体', 'en' => 'Egyptian Hieroglyphs'],
+    'cuneiform'  => ['zh' => '楔形文字', 'en' => 'Cuneiform'],
+    'phagspa'    => ['zh' => '八思巴', 'en' => 'Phags-pa'],
+    'uyghur'     => ['zh' => '回鹘', 'en' => 'Old Uyghur'],
+    'khitan'     => ['zh' => '契丹小字', 'en' => 'Khitan Small Script'],
+    'jurchen'    => ['zh' => '女真文', 'en' => 'Jurchen'],
+    'sogdian'    => ['zh' => '粟特文', 'en' => 'Sogdian'],
+];
+
+/** 各馆字体栈（CSS font-family 用） */
+const SCRIPT_FONTS = [
+    'egyptian'   => 'NotoSansEgyptian',
+    'cuneiform'  => 'NotoSansCuneiform',
+    'phagspa'    => 'NotoSansPhagsPa',
+    'uyghur'     => 'NotoSerifOldUyghur',
+    'khitan'     => 'KhitanSmallLinear',
+    'jurchen'    => 'Jurchen',
+    'sogdian'    => 'NotoSansSogdian',
+];
+
+function data_path(string $script): string
+{
+    $f = cfg('DATA_DIR', 'data');
+    return dirname(__DIR__, 2) . '/' . ltrim($f, '/') . '/' . $script . '.json';
+}
+
+/** 读取某馆数据包；缺失/解析失败返回空数组 */
+function script_data(string $script): array
+{
+    static $cache = [];
+    if (isset($cache[$script])) {
+        return $cache[$script];
+    }
+    $p = data_path($script);
+    if (!is_file($p)) {
+        return $cache[$script] = [];
+    }
+    $j = json_decode((string) file_get_contents($p), true);
+    return $cache[$script] = is_array($j) ? $j : [];
+}
+
+function script_items(string $script): array
+{
+    return script_data($script)['items'] ?? [];
+}
+
+function script_meta(string $script): array
+{
+    return script_data($script)['meta'] ?? [];
+}
+
+function data_version(): string
+{
+    $v = '';
+    foreach (array_keys(SCRIPTS) as $s) {
+        $m = script_meta($s);
+        if (($m['version'] ?? '') !== '') {
+            $v = (string) $m['version'];
+            break;
+        }
+    }
+    return $v !== '' ? $v : ENV_DATA_VERSION;
+}
+
+/** 某馆各轴可选值计数：axis => [value => count] */
+function script_axes(string $script): array
+{
+    $out = [];
+    foreach (script_items($script) as $it) {
+        foreach (($it['tags'] ?? []) as $t) {
+            $out[$t] = ($out[$t] ?? 0) + 1;
+        }
+    }
+    return $out;
+}
+
+/** 全站统计（首页卡片用） */
+function museum_stats(): array
+{
+    $out = [];
+    foreach (array_keys(SCRIPTS) as $s) {
+        $items = script_items($s);
+        $out[$s] = [
+            'count' => count($items),
+            'has'   => $items !== [],
+        ];
+    }
+    return $out;
+}
+
+/** 检索：编号 / 码位 / 名称 / 转写 / 释义 / 标签 全字段模糊匹配 */
+function search_items(string $script, string $q): array
+{
+    $items = script_items($script);
+    if ($q === '') {
+        return $items;
+    }
+    $ql = mb_strtolower($q, 'UTF-8');
+    $out = [];
+    foreach ($items as $it) {
+        $hay = mb_strtolower(
+            ($it['id'] ?? '') . ' ' . ($it['cp'] ?? '') . ' ' . ($it['name'] ?? '') . ' '
+            . ($it['gloss'] ?? '') . ' ' . implode(' ', ($it['tags'] ?? [])) . ' '
+            . implode(' ', array_values($it['reading'] ?? [])),
+            'UTF-8'
+        );
+        if (str_contains($hay, $ql)) {
+            $out[] = $it;
+        }
+    }
+    return $out;
+}
