@@ -19,6 +19,15 @@ $items = script_items($S);
 $q     = mb_substr(trim((string) ($_GET['q'] ?? '')), 0, 100, 'UTF-8');
 $tag   = trim((string) ($_GET['tag'] ?? ''));
 
+// 检索限流：超限返回 429
+if ($q !== '' && rate_limited()) {
+    http_response_code(429);
+    page_start('请求过于频繁 · ' . SITE_NAME, '请求过于频繁，请稍后再试。', '/' . $S . '/', '', true);
+    echo '<div class="empty">请求过于频繁，请稍后再试</div>';
+    page_end();
+    exit;
+}
+
 $list = $q !== '' ? search_items($S, $q) : $items;
 if ($tag !== '') {
     $list = array_values(array_filter($list, fn($it) => in_array($tag, $it['tags'] ?? [], true)));
@@ -70,7 +79,7 @@ page_start($title, $desc, '/' . $S . '/', script_font_css($S));
 </div>
 <?php endif; ?>
 
-<div class="count" aria-live="polite"><?= count($list) ?> / <?= count($items) ?></div>
+<div class="count" aria-live="polite"><?= count($list) ?> / <?= count($items) ?><a class="rand-link" href="/<?= h($S) ?>/c/<?= h($items[array_rand($items)]['cp'] ?? '') ?>/">随机一字 →</a></div>
 
 <?php if (!$list): ?>
 <div class="empty">查无此符</div>

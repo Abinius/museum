@@ -211,7 +211,6 @@ def main():
     norm_uyghur()
     norm_khitan()
     norm_sogdian("sogdian", "sogdian.json")
-    norm_sogdian("oldsogdian", "oldsogdian.json")
     print("done")
 
 

@@ -39,6 +39,7 @@ page_start($title, $desc, '/' . $S . '/c/' . $cp . '/', script_font_css($S));
 <section class="detail">
   <nav class="crumb" aria-label="面包屑"><a href="/<?= h($S) ?>/">← <?= h($info['zh']) ?></a></nav>
   <div class="big" data-script="<?= h($S) ?>"><?= h($it['glyph'] ?: '○') ?></div>
+  <button class="btn btn-copy" id="copyGlyph" type="button" data-glyph="<?= h($it['glyph'] ?: '') ?>" data-cp="U+<?= h($cp) ?>">复制字形</button>
   <?php if ($it['id']): ?><div class="mid"><?= h($it['id']) ?></div><?php endif; ?>
   <div class="uname">U+<?= h($cp) ?><?= $it['name'] ? ' · ' . h($it['name']) : '' ?></div>
   <dl class="dl">
@@ -56,6 +57,29 @@ page_start($title, $desc, '/' . $S . '/c/' . $cp . '/', script_font_css($S));
     <?php if ($next): ?><a class="next" href="/<?= h($S) ?>/c/<?= h(strtoupper((string) ($next['cp'] ?? ''))) ?>/" rel="next"><?= h($next['gloss'] ?: ($next['name'] ?: 'U+' . $next['cp'])) ?> →</a><?php endif; ?>
   </div>
 </section>
+
+<script>
+(function () {
+  var b = document.getElementById('copyGlyph');
+  if (!b) return;
+  b.addEventListener('click', function () {
+    var t = (b.dataset.glyph || '') + ' ' + (b.dataset.cp || '');
+    function done() { b.textContent = '已复制 ✓'; setTimeout(function () { b.textContent = '复制字形'; }, 1500); }
+    function fallback() {
+      var ta = document.createElement('textarea');
+      ta.value = t; ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.select();
+      try { document.execCommand('copy'); } catch (e) {}
+      document.body.removeChild(ta); done();
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(t).then(done, fallback);
+    } else {
+      fallback();
+    }
+  });
+})();
+</script>
 
 <?php
 page_end();
