@@ -25,10 +25,20 @@ $wing_fam = [
     'jurchen'   => 'Jurchen',
     'sogdian'   => 'NotoSansSogdian',
 ];
+// 姊妹馆（外链）使用独立字形子集，字体族名与 wing-*.woff2 对应
+$sister = [
+    'tangut' => ['fam' => 'TangutMVP',   'glyph' => "\u{17000}", 'zh' => '西夏文', 'en' => 'Tangut',  'url' => 'https://voue.cn'],
+    'nyushu' => ['fam' => 'NyushuSerif', 'glyph' => "\u{1B170}", 'zh' => '女书',   'en' => 'Nüshu',  'url' => 'https://nyushu.voue.cn'],
+];
 $wing_faces = '';
 foreach ($wing_fam as $s => $fam) {
     if (is_file(__DIR__ . "/fonts/wing-$s.woff2")) {
         $wing_faces .= "@font-face{font-family:'{$fam}';src:url('/fonts/wing-$s.woff2') format('woff2');font-display:swap;}";
+    }
+}
+foreach ($sister as $s => $info) {
+    if (is_file(__DIR__ . "/fonts/wing-$s.woff2")) {
+        $wing_faces .= "@font-face{font-family:'{$info['fam']}';src:url('/fonts/wing-$s.woff2') format('woff2');font-display:swap;}";
     }
 }
 
@@ -50,6 +60,15 @@ page_start(SITE_TITLE, SITE_DESCRIPTION, '/', $wing_faces);
     <h2><?= h($info['zh']) ?></h2>
     <div class="wing-en"><?= h($info['en']) ?></div>
     <div class="wing-stats"><?= $stats[$s]['has'] ? '<span>' . $n . ' 字形</span>' : '<span class="soon">待补</span>' ?></div>
+  </a>
+<?php endforeach; ?>
+<?php foreach ($sister as $s => $info): ?>
+  <a class="wing wing-ext" href="<?= h($info['url']) ?>" rel="noopener">
+    <span class="ext-mark" aria-hidden="true">↗</span>
+    <div class="wing-glyph" data-script="<?= h($s) ?>"><?= $info['glyph'] ?></div>
+    <h2><?= h($info['zh']) ?></h2>
+    <div class="wing-en"><?= h($info['en']) ?></div>
+    <div class="wing-stats"><span class="soon">姊妹馆</span></div>
   </a>
 <?php endforeach; ?>
 </section>
