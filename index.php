@@ -63,7 +63,7 @@ page_start(SITE_TITLE, SITE_DESCRIPTION, '/', $wing_faces);
   </a>
 <?php endforeach; ?>
 <?php foreach ($sister as $s => $info): ?>
-  <a class="wing wing-ext" href="<?= h($info['url']) ?>" rel="noopener">
+  <a class="wing wing-ext" href="<?= h($info['url']) ?>" target="_blank" rel="noopener noreferrer">
     <span class="ext-mark" aria-hidden="true">↗</span>
     <div class="wing-glyph" data-script="<?= h($s) ?>"><?= $info['glyph'] ?></div>
     <h2><?= h($info['zh']) ?></h2>

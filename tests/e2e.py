@@ -72,9 +72,12 @@ with sync_playwright() as p:
     pg.on("console", lambda m: errors.append("portal: " + m.text) if m.type == "error" else None)
     pg.goto(BASE, wait_until="networkidle"); pg.wait_for_timeout(800)
     check("门户-HTTP200标题", "掌中珠" in pg.title())
-    wings = pg.locator(".wing")
+    wings = pg.locator(".wing:not(.wing-ext)")
     check("门户-七展馆", wings.count() == 7, wings.count())
-    order = [pg.locator(".wing h2").nth(i).text_content() for i in range(7)]
+    exts = pg.eval_on_selector_all(".wing-ext", "els=>els.map(e=>e.getAttribute('href'))")
+    check("门户-姊妹馆外链2张", exts == ["https://voue.cn", "https://nyushu.voue.cn"], exts)
+    check("门户-姊妹馆新窗打开", pg.eval_on_selector_all(".wing-ext", "els=>els.every(e=>e.target==='_blank')"))
+    order = [pg.locator(".wing:not(.wing-ext) h2").nth(i).text_content() for i in range(7)]
     check("门户-馆序", order == [zh for _, zh, _ in SCRIPTS], order)
     check("门户-统计胶囊", pg.locator(".hero-stats b").count() == 1)
     # FAQ 手风琴互斥
@@ -90,7 +93,7 @@ with sync_playwright() as p:
     check("门户-桌面汉堡隐藏", pg.eval_on_selector("#navBurger", "el=>getComputedStyle(el).display") == "none")
     # 豆腐块：七馆真字形
     pg.evaluate("()=>document.fonts.ready"); pg.wait_for_timeout(800)
-    bad = tofu_on_page(pg, ".wing-glyph")
+    bad = tofu_on_page(pg, ".wing:not(.wing-ext) .wing-glyph")
     check("门户-七馆字形无豆腐", not bad, bad)
     check("门户-无控制台错误", not errors, errors[:3])
 
