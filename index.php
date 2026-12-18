@@ -39,9 +39,7 @@ page_start(SITE_TITLE, SITE_DESCRIPTION, '/', $wing_faces);
 ?>
 <section class="hero">
   <p class="hero-latin"><?= h(HERO_TEXT) ?></p>
-  <p class="hero-slogan">文字死了，字还活着。</p>
-  <p class="hero-slogan-en">The language died. The script survived.</p>
-  <p class="hero-sub"><?= h(SITE_DESCRIPTION) ?></p>
+  <p class="hero-slogan">Museum of Lost Scripts</p>
   <p class="hero-stats"><?= $has ?> 种文字 · <b><?= number_format($total) ?></b> 个字形 · 读音与释义全量可检索</p>
 </section>
 
