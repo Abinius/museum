@@ -62,36 +62,15 @@ page_start($title, $desc, '/' . $S . '/', script_font_css($S));
     $id    = (string) ($it['id'] ?? '');
     $gloss = (string) ($it['gloss'] ?? '');
 ?>
-  <div class="card" role="button" tabindex="0" data-cp="<?= h((string) ($it['cp'] ?? '')) ?>">
+  <a class="card" href="/<?= h($S) ?>/c/<?= h((string) ($it['cp'] ?? '')) ?>/">
     <div class="g" data-script="<?= h($S) ?>"><?= h($glyph !== '' ? $glyph : '○') ?></div>
     <?php if ($id !== ''): ?><div class="id"><?= h($id) ?></div><?php endif; ?>
     <?php if ($gloss !== ''): ?><div class="desc"><?= h($gloss) ?></div><?php endif; ?>
-  </div>
+  </a>
 <?php endforeach; ?>
 </div>
 <?php endif; ?>
 
-<?php if ($items): ?>
-<script type="application/json" id="hall-data"><?= json_encode(array_map(fn($it) => [
-    'cp' => $it['cp'] ?? '', 'id' => $it['id'] ?? '', 'name' => $it['name'] ?? '',
-    'glyph' => $it['glyph'] ?? '', 'gloss' => $it['gloss'] ?? '',
-    'reading' => $it['reading'] ?? [], 'ext' => $it['ext'] ?? [],
-], $items), JSON_UNESCAPED_UNICODE) ?></script>
-<div id="modal" role="dialog" aria-modal="true" aria-label="符号详情">
-  <div class="sheet">
-    <button class="close" type="button" aria-label="关闭">×</button>
-    <div class="mnav">
-      <button type="button" class="prev" aria-label="上一个">←</button>
-      <button type="button" class="next" aria-label="下一个">→</button>
-    </div>
-    <div class="big" id="m-g" data-script="<?= h($S) ?>"></div>
-    <div class="mid" id="m-id"></div>
-    <div class="uname" id="m-un"></div>
-    <dl class="dl" id="m-dl"></dl>
-  </div>
-</div>
 <script src="/assets/hall.js?v=<?= ASSET_VER ?>"></script>
-<?php endif; ?>
-
 <?php
 page_end();

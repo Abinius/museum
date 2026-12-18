@@ -110,10 +110,11 @@ function search_items(string $script, string $q): array
     $ql = mb_strtolower($q, 'UTF-8');
     $out = [];
     foreach ($items as $it) {
+        $r = $it['reading'] ?? [];
         $hay = mb_strtolower(
             ($it['id'] ?? '') . ' ' . ($it['cp'] ?? '') . ' ' . ($it['name'] ?? '') . ' '
             . ($it['gloss'] ?? '') . ' ' . implode(' ', ($it['tags'] ?? [])) . ' '
-            . implode(' ', array_values($it['reading'] ?? [])),
+            . ($r['translit'] ?? '') . ' ' . ($r['ipa'] ?? '') . ' ' . implode(' ', ($r['values'] ?? [])),
             'UTF-8'
         );
         if (str_contains($hay, $ql)) {

@@ -22,6 +22,11 @@ foreach ($routes as $prefix => $file) {
     }
 }
 
+if (preg_match('#^/([a-z]+)/c/[0-9A-Fa-f]+/?$#', $path) && preg_match('#^/([a-z]+)/#', $path, $sm) && in_array($sm[1], array_keys(SCRIPTS), true)) {
+    require __DIR__ . '/detail.php';
+    return true;
+}
+
 if (preg_match('#^/([a-z]+)/?$#', $path, $m) && in_array($m[1], array_keys(SCRIPTS), true)) {
     require __DIR__ . '/hall.php';
     return true;

@@ -1,0 +1,61 @@
+<?php
+declare(strict_types=1);
+
+require_once __DIR__ . '/includes/core/layout.php';
+
+preg_match('#^/([a-z]+)/c/([0-9A-Fa-f]+)/?$#', parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH), $m);
+$S  = $m[1] ?? '';
+$cp = strtoupper($m[2] ?? '');
+if (!isset(SCRIPTS[$S])) {
+    http_response_code(404);
+    require __DIR__ . '/404.php';
+    exit;
+}
+$GLOBALS['CUR_SCRIPT'] = $S;
+
+$items = script_items($S);
+$idx = null;
+foreach ($items as $i => $it) {
+    if (strtoupper((string) ($it['cp'] ?? '')) === $cp) {
+        $idx = $i;
+        break;
+    }
+}
+if ($idx === null) {
+    http_response_code(404);
+    require __DIR__ . '/404.php';
+    exit;
+}
+$it   = $items[$idx];
+$prev = $idx > 0 ? $items[$idx - 1] : null;
+$next = $idx < count($items) - 1 ? $items[$idx + 1] : null;
+$info = SCRIPTS[$S];
+
+$title = ($it['gloss'] ?: ($it['name'] ?: 'U+' . $cp)) . ' · ' . $info['zh'] . ' · ' . SITE_NAME;
+$desc  = mb_substr(trim(($it['gloss'] ?? '') . ' ' . ($it['name'] ?? '') . ' U+' . $cp), 0, 150, 'UTF-8');
+
+page_start($title, $desc, '/' . $S . '/c/' . $cp . '/', script_font_css($S));
+?>
+<section class="detail">
+  <nav class="crumb" aria-label="面包屑"><a href="/<?= h($S) ?>/">← <?= h($info['zh']) ?></a></nav>
+  <div class="big" data-script="<?= h($S) ?>"><?= h($it['glyph'] ?: '○') ?></div>
+  <?php if ($it['id']): ?><div class="mid"><?= h($it['id']) ?></div><?php endif; ?>
+  <div class="uname">U+<?= h($cp) ?><?= $it['name'] ? ' · ' . h($it['name']) : '' ?></div>
+  <dl class="dl">
+    <?php if ($it['gloss']): ?><dt>释义</dt><dd><?= h($it['gloss']) ?></dd><?php endif; ?>
+    <?php if (($it['reading']['translit'] ?? '')): ?><dt>转写</dt><dd><?= h($it['reading']['translit']) ?></dd><?php endif; ?>
+    <?php if (($it['reading']['ipa'] ?? '')): ?><dt>IPA</dt><dd><?= h($it['reading']['ipa']) ?></dd><?php endif; ?>
+    <?php if (!empty($it['reading']['values'])): ?><dt>读音</dt><dd><?= h(implode(' · ', $it['reading']['values'])) ?></dd><?php endif; ?>
+    <?php foreach (($it['ext'] ?? []) as $k => $v): if ($v === '' || $v === null || is_array($v) || is_bool($v)) continue; ?>
+    <dt><?= h($k) ?></dt><dd><?= h((string) $v) ?></dd>
+    <?php endforeach; ?>
+    <?php if ($it['tags']): ?><dt>分类</dt><dd><?= h(implode(' · ', $it['tags'])) ?></dd><?php endif; ?>
+  </dl>
+  <div class="stepper">
+    <?php if ($prev): ?><a class="prev" href="/<?= h($S) ?>/c/<?= h(strtoupper((string) ($prev['cp'] ?? ''))) ?>/" rel="prev">← <?= h($prev['gloss'] ?: ($prev['name'] ?: 'U+' . $prev['cp'])) ?></a><?php endif; ?>
+    <?php if ($next): ?><a class="next" href="/<?= h($S) ?>/c/<?= h(strtoupper((string) ($next['cp'] ?? ''))) ?>/" rel="next"><?= h($next['gloss'] ?: ($next['name'] ?: 'U+' . $next['cp'])) ?> →</a><?php endif; ?>
+  </div>
+</section>
+
+<?php
+page_end();

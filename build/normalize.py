@@ -43,6 +43,21 @@ def item(glyph="", cp="", id="", name="", translit="", ipa="", values=None,
 
 
 # ---------- 埃及圣书体 ----------
+CATZH = {
+    "Parts Of The Human Body": "身体部位", "Man And His Occupations": "男人与职业",
+    "Birds": "鸟类", "Parts Of Mammals": "哺乳动物部位", "Buildings, Parts Of Buildings, Etc": "建筑部件",
+    "Crowns, Dress, Staves, Etc": "王冠服饰权杖", "Trees And Plants": "树木植物", "Sky, Earth, Water": "天地水",
+    "Agriculture, Crafts, And Professions": "农工百业", "Rope, Fiber, Baskets, Bags, Etc": "绳索筐袋",
+    "Warfare, Hunting, Butchery": "战争狩猎", "Mammals": "哺乳动物", "Vessels Of Stone And Earthenware": "石陶器皿",
+    "Unclassified": "未分类", "Temple Furniture And Sacred Emblems": "神庙圣徽", "Anthropomorphic Deities": "人形神祇",
+    "Amphibious Animals, Reptiles, Etc": "两栖爬行", "Strokes": "笔画", "Ships And Parts Of Ships": "船只部件",
+    "Writings, Games, Music": "书写游艺", "Parts Of Birds": "鸟类部位", "Fish And Parts Of Fish": "鱼类部位",
+    "Tall Narrow Signs": "高窄符号", "Woman And Her Occupations": "女人与职业",
+    "Invertebrates And Lesser Animals": "无脊椎小动物", "Domestic And Funerary Furniture": "家居丧葬",
+    "Low Narrow Signs": "低窄符号", "Low Broad Signs": "低阔符号",
+}
+
+
 def norm_egyptian():
     d = load("egyptian.json")
     if not d:
@@ -50,8 +65,8 @@ def norm_egyptian():
     items = []
     for s in d.get("signs", []):
         cat = s.get("cat") or ""
-        catzh = re.sub(r"^[A-Za-z]+\.\s*", "", cat).strip()
-        tags = [catzh] if catzh else []
+        en = re.sub(r"^[A-Za-z]+\.\s*", "", cat).strip().rstrip(".")
+        tags = [CATZH.get(en, en)] if en else []
         items.append(item(
             glyph=s.get("g", ""), cp=s.get("cp", ""), id=s.get("gd", ""),
             name=s.get("name", ""), gloss=s.get("desc", ""),
@@ -81,6 +96,31 @@ def norm_cuneiform():
 
 
 # ---------- 八思巴 ----------
+def phagspa_class(t: str) -> str:
+    if not t:
+        return "符号"
+    c = t[0]
+    if c in "aeiou":
+        return "元音"
+    if t.startswith("h") or c == "h":
+        return "喉音"
+    if c in "kgŋ":
+        return "舌根音"
+    if c in "cjy":
+        return "舌面音"
+    if c in "tdn":
+        return "舌尖音"
+    if c in "pbm":
+        return "双唇音"
+    if c in "sz":
+        return "齿音"
+    if c in "rl":
+        return "流音"
+    if c in "wv":
+        return "半元音"
+    return "其他"
+
+
 def norm_phagspa():
     d = load("phagspa.json")
     if not d:
@@ -91,7 +131,7 @@ def norm_phagspa():
             glyph=l.get("g", ""), cp=l.get("cp", ""), id=l.get("cp", ""),
             translit=l.get("t", ""), ipa=l.get("ipa", ""),
             gloss=l.get("note", ""),
-            ext={"cp": l.get("cp", "")},
+            tags=[phagspa_class(l.get("t", ""))],
         ))
     save("phagspa", items, {"font": "NotoSansPhagsPa", "version": "2026.12.18"})
 
@@ -103,11 +143,16 @@ def norm_uyghur():
         return
     items = []
     for l in d.get("letters", []):
+        name = l.get("name", "") or ""
+        tag = "元音载体" if ("Aleph" in name or "元音" in (l.get("note") or "")) else "辅音字母"
+        cp = (l.get("cp") or "").lstrip("U+")
+        if not cp and l.get("g"):
+            cp = format(ord(l["g"][0]), "X")
         items.append(item(
-            glyph=l.get("g", ""), cp=l.get("cp", ""), id=l.get("name", ""),
+            glyph=l.get("g", ""), cp=cp, id=name,
             translit=l.get("t", ""), ipa=l.get("ipa", ""),
             gloss=l.get("note", ""),
-            ext={"name": l.get("name", "")},
+            tags=[tag],
         ))
     save("uyghur", items, {"font": "NotoSerifOldUyghur", "version": "2026.12.18"})
 
@@ -123,7 +168,7 @@ def norm_khitan():
         duiyin = c.get("duiyin", "") or ""
         vals = [v for v in read.values() if isinstance(v, str) and v]
         items.append(item(
-            glyph=c.get("g", ""), cp=c.get("cp", ""),
+            glyph=c.get("g", ""), cp=re.sub(r"^U\+", "", c.get("cp", "")),
             id=("Kane " + str(c["kane"])) if c.get("kane") else "",
             name=c.get("def", ""),
             values=vals,
@@ -136,17 +181,24 @@ def norm_khitan():
 
 
 # ---------- 粟特 / 旧粟特 ----------
+VOWEL_NAMES = {"ALEPH", "HE", "WAW", "YODH", "AYIN"}
+
+
 def norm_sogdian(script, fname):
     d = load(fname)
     if not d:
         return
     items = []
     for l in d.get("letters", []):
+        name = l.get("name", "") or ""
+        word = name.split()[-1] if name else ""
+        tag = "元音载体" if word in VOWEL_NAMES else "辅音字母"
         items.append(item(
-            glyph=l.get("g", ""), cp=l.get("cp", ""),
-            id=l.get("name", ""), name=l.get("name", ""),
+            glyph=l.get("g", ""), cp=re.sub(r"^U\+", "", l.get("cp", "")),
+            id=name, name=name,
             translit=l.get("t", ""), ipa=l.get("ipa", ""),
             gloss=l.get("note", ""),
+            tags=[tag],
         ))
     save(script, items, {"font": "NotoSansSogdian", "version": "2026.12.18"})
 

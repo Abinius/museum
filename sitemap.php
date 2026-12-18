@@ -4,8 +4,15 @@ require_once __DIR__ . '/includes/core/layout.php';
 header('Content-Type: application/xml; charset=utf-8');
 $urls = [SITE_URL . '/'];
 foreach (array_keys(SCRIPTS) as $s) {
-    if (script_items($s)) {
-        $urls[] = SITE_URL . '/' . $s . '/';
+    $items = script_items($s);
+    if (!$items) {
+        continue;
+    }
+    $urls[] = SITE_URL . '/' . $s . '/';
+    foreach ($items as $it) {
+        if (($it['cp'] ?? '') !== '') {
+            $urls[] = SITE_URL . '/' . $s . '/c/' . strtoupper((string) $it['cp']) . '/';
+        }
     }
 }
 $urls[] = SITE_URL . '/about';
