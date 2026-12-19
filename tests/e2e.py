@@ -20,7 +20,7 @@ SCRIPTS = [
     ("jurchen", "女真文", "Jurchen"),
     ("sogdian", "粟特文", "NotoSansSogdian"),
 ]
-WORDS = {"phagspa": "一東", "jurchen": "天晴", "khitan": "第八", "uyghur": "福乐智慧"}
+WORDS = {"phagspa": "一東", "jurchen": "天晴", "khitan": "第八", "uyghur": "福乐智慧", "sogdian": "天"}
 
 results, errors = [], []
 def check(name, ok, detail=""):
