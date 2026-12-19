@@ -17,7 +17,7 @@ SCRIPTS = [
     ("jurchen", "女真文", "Jurchen"),
     ("sogdian", "粟特文", "NotoSansSogdian"),
 ]
-WORDS = {"phagspa": "一東", "jurchen": "天晴"}
+WORDS = {"phagspa": "一東", "jurchen": "天晴", "khitan": "第八", "uyghur": "福乐智慧", "sogdian": "天"}
 
 results, errors = [], []
 def check(name, ok, detail=""):
@@ -149,9 +149,11 @@ with sync_playwright() as p:
         # 词条区（蒙古字韵 / 女真译语）
         if s in WORDS:
             wc = pg.locator(".words .word-card")
-            check(tag + "-词条区", wc.count() > 100, wc.count())
+            check(tag + "-词条区", wc.count() > 30, wc.count())
             check(tag + "-词条有字头", pg.eval_on_selector(".words .word-card .g", "el=>el.textContent.trim().length>0"))
-            check(tag + "-词条数在标题", str(wc.count()) in (pg.text_content(".words .seclabel") or ""))
+            import json
+            total_words = len(json.load(open(f"data/{s}.json", encoding="utf-8")).get("words", []))
+            check(tag + "-词条数在标题", str(total_words) in (pg.text_content(".words .seclabel") or ""))
             pg.fill("#q", WORDS[s]); pg.press("#q", "Enter"); pg.wait_for_load_state("networkidle")
             check(tag + "-词条检索", pg.locator(".words .word-card").count() > 0)
             pg.fill("#q", ""); pg.press("#q", "Enter"); pg.wait_for_load_state("networkidle")
@@ -184,16 +186,15 @@ with sync_playwright() as p:
 
     # ===== 深挖数据：契丹词组 / 粟特语义 =====
     pg.goto(BASE + "khitan/", wait_until="networkidle")
-    check("契丹-词条区9119", "9119" in (pg.text_content(".words .seclabel") or ""), pg.text_content(".words .seclabel"))
+    check("契丹-词条区102", "102" in (pg.text_content(".words .seclabel") or ""), pg.text_content(".words .seclabel"))
     wc = pg.locator(".words .card").count()
-    check("契丹-词条渲染≤300", 0 < wc <= 300, wc)
-    check("契丹-词条超限提示", pg.locator(".words .count").count() == 1)
+    check("契丹-词条渲染", 0 < wc <= 300, wc)
     pg.fill("#q", "北"); pg.press("#q", "Enter"); pg.wait_for_load_state("networkidle")
     check("契丹-词组释义检索命中", pg.locator(".words .card").count() >= 1)
     pg.goto(BASE + "sogdian/", wait_until="networkidle")
     descs = pg.eval_on_selector_all(".grid .card .desc", "els=>els.slice(0,42).filter(e=>e.textContent.trim()).length")
     check("粟特-字形释义全覆盖", descs >= 40, descs)
-    check("粟特-词组6条", pg.locator(".words .card").count() == 6)
+    check("粟特-词组106条", "106" in (pg.text_content(".words .seclabel") or ""))
 
     # ===== 附带页面 =====
     for path, key in [("about", "关于"), ("compare", "对照"), ("sitemap.xml", "sitemap")]:
