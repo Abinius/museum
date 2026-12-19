@@ -240,7 +240,7 @@ SOGDIAN_LETTERS = {
     "ALEPH": "ʾ", "BETH": "b", "GIMEL": "g", "HE": "h", "WAW": "w", "ZAYIN": "z",
     "HETH": "ḥ", "TETH": "ṭ", "YODH": "y", "KAPH": "k", "LAMEDH": "l", "MEM": "m",
     "NUN": "n", "SAMEKH": "s", "AYIN": "ʿ", "PE": "p", "TSADE": "ṣ", "QOPH": "q",
-    "RESH": "r", "SHIN": "š", "TAW": "t",
+    "RESH": "r", "RESH-AYIN": "r", "SHIN": "š", "TAW": "t",
 }
 SOGDIAN_VOWEL = {"ALEPH", "HE", "WAW", "YODH", "AYIN"}
 
@@ -392,10 +392,22 @@ def norm_sogdian(script, fname):
             gloss=l.get("note", ""),
             tags=[tag],
         ))
+    # 词组转写标准化：非标准字符 → 字母表标准转写
+    TR_MAP = {
+        'x': 'ḥ',  # HETH
+        'c': 'k',  # KAPH
+        'd': 't',  # TAW
+        'f': 'p',  # PE
+        'č': 'k',  # KAPH
+        'β': 'b',  # BETH
+        'γ': 'g',  # GIMEL
+        'δ': 't',  # TAW
+        'ʾ': 'ʾ',  # ALEPH
+    }
     # 词组：转写逐字母映射为字形串
     words = []
     for n, (tr, zh, cat) in enumerate(SOGDIAN_WORDS, 1):
-        seq = "".join(by_tr.get(c, c) for c in tr)
+        seq = "".join(by_tr.get(TR_MAP.get(c, c), c) for c in tr)
         words.append({"no": n, "seq": seq, "zh": zh, "tr": tr, "cat": cat, "ref": ""})
     save(script, items, {"font": "NotoSansSogdian", "version": "2026.12.19"}, words)
 
