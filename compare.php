@@ -4,15 +4,15 @@ require_once __DIR__ . '/includes/core/layout.php';
 
 // 跨文字概念对照：同一 gloss 词根在哪些馆出现
 $keyword = trim((string) ($_GET['k'] ?? ''));
-if ($keyword !== '' && rate_limited()) {
-    http_response_code(429);
-    page_start('请求过于频繁 · ' . SITE_NAME, '请求过于频繁，请稍后再试。', '/compare', '', true);
-    echo '<div class="empty">请求过于频繁，请稍后再试</div>';
-    page_end();
-    exit;
-}
 $rows = [];
 if ($keyword !== '') {
+    if (rate_limited()) {
+        http_response_code(429);
+        page_start('请求过于频繁 · ' . SITE_NAME, '请求过于频繁，请稍后再试。', '/compare', '', true);
+        echo '<div class="empty">请求过于频繁，请稍后再试</div>';
+        page_end();
+        exit;
+    }
     foreach (SCRIPTS as $s => $info) {
         foreach (script_items($s) as $it) {
             $g = (string) ($it['gloss'] ?? '');
