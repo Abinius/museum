@@ -48,9 +48,8 @@ $wmatched = count($wlist);
 
 $title = BRAND_HEAD . ' · ' . $info['zh'] . ' · ' . $info['en'] . ($p > 1 ? ' · 第' . $p . '页' : '');
 $desc  = HALLS[$S]['description'];
-$faq   = HALLS[$S]['faq'];
 
-page_start($title, $desc, '/' . $S . '/', script_font_css($S), false, $q === '' && $tag === '' ? [faq_ld($faq)] : []);
+page_start($title, $desc, '/' . $S . '/', script_font_css($S));
 ?>
 <section class="hall-head">
   <h1><?= h(BRAND_HEAD) ?> · <?= h($info['zh']) ?></h1>
@@ -92,12 +91,6 @@ page_start($title, $desc, '/' . $S . '/', script_font_css($S), false, $q === '' 
 <?php endif; ?>
 
 <div class="count" aria-live="polite"><?= $matched ?> / <?= count($items) ?><a class="rand-link" href="<?= h(item_url($S, $items[array_rand($items)])) ?>">随机一字 →</a></div>
-
-<?php if ($q === '' && $tag === ''): ?>
-<section class="faq" aria-label="常见问题">
-  <?= faq_html($faq, false) ?>
-</section>
-<?php endif; ?>
 
 <?php if (!$matched && !$wmatched): ?>
 <div class="empty">查无此符</div>
