@@ -2,6 +2,7 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/includes/core/layout.php';
+require_once __DIR__ . '/includes/content.php';
 
 $script = $_SERVER['SCRIPT_NAME'] ?? '';
 preg_match('#^/([a-z]+)/?$#', parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH), $m);
@@ -45,10 +46,11 @@ $wmatched = count($wlist);
 [$p, , $list, $phtml]   = paginate($list, 120, 'p', 'items');
 [, , $wlist, $wphtml]   = paginate($wlist, 96, 'wp', 'words');
 
-$title = BRAND_HEAD . ' · ' . $info['zh'] . ($p > 1 ? ' · 第' . $p . '页' : '');
-$desc  = ($meta['description'] ?? '') !== '' ? (string) $meta['description'] : $info['zh'] . '字形、读音与释义。';
+$title = BRAND_HEAD . ' · ' . $info['zh'] . ' · ' . $info['en'] . ($p > 1 ? ' · 第' . $p . '页' : '');
+$desc  = HALLS[$S]['description'];
+$faq   = HALLS[$S]['faq'];
 
-page_start($title, $desc, '/' . $S . '/', script_font_css($S));
+page_start($title, $desc, '/' . $S . '/', script_font_css($S), false, $q === '' && $tag === '' ? [faq_ld($faq)] : []);
 ?>
 <section class="hall-head">
   <h1><?= h(BRAND_HEAD) ?> · <?= h($info['zh']) ?></h1>
@@ -90,6 +92,12 @@ page_start($title, $desc, '/' . $S . '/', script_font_css($S));
 <?php endif; ?>
 
 <div class="count" aria-live="polite"><?= $matched ?> / <?= count($items) ?><a class="rand-link" href="<?= h(item_url($S, $items[array_rand($items)])) ?>">随机一字 →</a></div>
+
+<?php if ($q === '' && $tag === ''): ?>
+<section class="faq" aria-label="常见问题">
+  <?= faq_html($faq, false) ?>
+</section>
+<?php endif; ?>
 
 <?php if (!$matched && !$wmatched): ?>
 <div class="empty">查无此符</div>

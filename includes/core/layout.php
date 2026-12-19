@@ -11,8 +11,8 @@ function abs_url(string $path): string
     return SITE_URL . '/' . ltrim($path, '/');
 }
 
-/** 输出 <head> + 站点头部。$fonts=额外 @font-face 声明 */
-function page_start(string $title, string $desc, string $canonical, string $fonts = '', bool $noindex = false): void
+/** 输出 <head> + 站点头部。$fonts=额外 @font-face 声明；$ld=页面级 JSON-LD（每项一个 schema.org 对象） */
+function page_start(string $title, string $desc, string $canonical, string $fonts = '', bool $noindex = false, array $ld = []): void
 {
     $canon = abs_url($canonical);
     $ogImg = abs_url(OG_IMAGE);
@@ -45,7 +45,7 @@ function page_start(string $title, string $desc, string $canonical, string $font
 <meta name="twitter:title" content="<?= h($title) ?>">
 <meta name="twitter:description" content="<?= h($desc) ?>">
 <meta name="twitter:image" content="<?= h($ogImg) ?>">
-<script type="application/ld+json"><?= json_encode([
+<script type="application/ld+json"><?= json_encode(array_merge([[
     '@context' => 'https://schema.org',
     '@type' => 'WebSite',
     'name' => SITE_NAME,
@@ -53,7 +53,7 @@ function page_start(string $title, string $desc, string $canonical, string $font
     'url' => SITE_URL . '/',
     'inLanguage' => 'zh-CN',
     'description' => SITE_DESCRIPTION,
-], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) ?></script>
+]], $ld), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) ?></script>
 <link rel="icon" type="image/svg+xml" href="/favicon.svg">
 <link rel="stylesheet" href="/assets/style.css?v=<?= ASSET_VER ?>">
 <?php if ($fonts !== ''): ?>
@@ -121,13 +121,43 @@ function page_end(): void
   });
   document.addEventListener('keydown',function(e){if(e.key==='Escape'&&!o.hidden)close();});
 })();
+/* FAQ 手风琴：点开一个，其余自动折叠 */
+document.addEventListener('toggle',function(e){
+  var d=e.target;
+  if(d.tagName!=='DETAILS'||!d.open||!d.name)return;
+  document.querySelectorAll('details[name="'+d.name+'"][open]').forEach(function(o){if(o!==d)o.open=false;});
+},true);
 </script>
 </body>
 </html>
 <?php
 }
 
-/** 某馆 @font-face 声明块；回鹘馆数据为粟特码位，附 Sogdian 字体兜底 */
+/** FAQ 手风琴；$open=首条默认展开 */
+function faq_html(array $faq, bool $open = true): string
+{
+    $out = '';
+    foreach (array_values($faq) as $i => $f) {
+        $out .= '<details name="faq"' . ($open && $i === 0 ? ' open' : '') . '><summary><span class="qno">Q' . ($i + 1) . '</span>'
+            . h($f['q']) . '</summary><p>' . h($f['a']) . '</p></details>';
+    }
+    return $out;
+}
+
+function faq_ld(array $faq): array
+{
+    return [
+        '@context' => 'https://schema.org',
+        '@type' => 'FAQPage',
+        'mainEntity' => array_map(fn($f) => [
+            '@type' => 'Question',
+            'name' => $f['q'],
+            'acceptedAnswer' => ['@type' => 'Answer', 'text' => $f['a']],
+        ], $faq),
+    ];
+}
+
+/** 某馆 @font-face 声明块；回鹘馆数据为 10F70 区块，另附 Sogdian 兜底（同源字母异体） */
 function script_font_css(string $script): string
 {
     $families = [

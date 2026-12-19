@@ -1,0 +1,6 @@
+User-agent: *
+Allow: /
+
+# Agent 可发现层：见 /llms.txt
+
+Sitemap: https://museum.voue.cn/sitemap.xml
