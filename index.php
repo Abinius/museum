@@ -49,6 +49,8 @@ $has = array_sum(array_map(fn($v) => (int) $v['has'], array_values($stats)));
 page_start(SITE_TITLE, SITE_DESCRIPTION, '/', $wing_faces, false, [faq_ld(HOME_FAQ)]);
 ?>
 <section class="hero">
+  <div class="glass-orb orb-a"></div>
+  <div class="glass-orb orb-b"></div>
   <p class="hero-latin"><?= h(HERO_TEXT) ?></p>
   <p class="hero-slogan">Museum of Lost Scripts</p>
   <p class="hero-stats"><?= $has ?> 种文字 · <b><?= number_format($total) ?></b> 个字形 · 读音与释义全量可检索</p>
