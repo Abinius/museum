@@ -122,19 +122,22 @@ page_start($title, $desc, '/' . $S . '/', script_font_css($S), false, $q === '' 
 <?php endif; ?>
 
 <?php
-// 词条区：蒙古字韵（spelling/rhyme/tone/chars）、契丹（seq/ids/tr/zh）、女真译语（zh/rd/cat）
+// 词条区：蒙古字韵（spelling/rhyme/tone/chars）、契丹/栗特（seq/ids/tr/zh）、女真译语（zh/rd/cat）
+// 超过 300 条只渲染前 300，避免超长页面；全量仍可检索
 if ($wlist):
+    $wshow = count($wlist) > 300 ? array_slice($wlist, 0, 300) : $wlist;
 ?>
 <section class="words" id="words">
   <div class="seclabel"><span>詞條 · <?= $wmatched ?></span></div>
+  <?php if (count($wlist) > 300): ?><div class="count">篇幅所限，仅展示前 300 条，其余请用上方搜索框检索</div><?php endif; ?>
   <div class="grid">
-  <?php foreach ($wlist as $w):
+  <?php foreach ($wshow as $w):
       if (isset($w['spelling'])) {                       // 蒙古字韵：拼写/韵/调
           $head = (string) $w['spelling'];
           $sub  = $w['rhyme'] . ' ' . $w['tone'];
           $body = implode('', array_column($w['chars'] ?? [], 'char'));
           $isg  = true;
-      } elseif (isset($w['seq'])) {                     // 契丹：字形串/转写
+      } elseif (isset($w['seq'])) {                     // 契丹/栗特：字形串/转写
           $head = (string) $w['seq'];
           $sub  = (string) ($w['tr'] ?? '');
           $body = (string) ($w['zh'] ?? '');

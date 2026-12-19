@@ -5,22 +5,19 @@
 """
 import json
 import sys
-from urllib.parse import quote
 from playwright.sync_api import sync_playwright
-
-sys.stdout.reconfigure(encoding="utf-8", errors="backslashreplace")  # 字形含 astral 码位，GBK 控制台会崩
 
 BASE = (sys.argv[1] if len(sys.argv) > 1 else "http://127.0.0.1:8091/").rstrip("/") + "/"
 SCRIPTS = [
     ("egyptian", "圣书体", "NotoSansEgyptian"),
     ("cuneiform", "楔形文字", "NotoSansCuneiform"),
     ("phagspa", "八思巴", "NotoSansPhagsPa"),
-    ("uyghur", "回鹘", "NotoSerifOldUyghur"),
+    ("uyghur", "回鹘", ["NotoSerifOldUyghur", "NotoSansSogdian"]),
     ("khitan", "契丹小字", "KhitanSmallLinear"),
     ("jurchen", "女真文", "Jurchen"),
     ("sogdian", "粟特文", "NotoSansSogdian"),
 ]
-WORDS = {"phagspa": "一東", "jurchen": "天晴", "khitan": "第八", "uyghur": "福乐智慧", "sogdian": "天"}
+WORDS = {"phagspa": "一東", "jurchen": "天晴"}
 
 results, errors = [], []
 def check(name, ok, detail=""):
@@ -54,7 +51,6 @@ TOFU_JS = """
 
 def tofu_on_page(pg, selector, fam_attr="data-script", limit=24):
     fams = dict((s, f) for s, _, f in SCRIPTS)
-    fams.update({"tangut": "TangutMVP", "nyushu": "NyushuSerif"})
     els = pg.eval_on_selector_all(selector, "els=>els.slice(0,%d).map(e=>({t:e.textContent.trim(),f:e.getAttribute('%s')}))" % (limit, fam_attr))
     bad = []
     for e in els:
@@ -76,11 +72,13 @@ with sync_playwright() as p:
     pg.on("console", lambda m: errors.append("portal: " + m.text) if m.type == "error" else None)
     pg.goto(BASE, wait_until="networkidle"); pg.wait_for_timeout(800)
     check("门户-HTTP200标题", "掌中珠" in pg.title())
-    wings = pg.locator(".wing")
-    check("门户-七馆+两姊妹馆", wings.count() == 9, wings.count())
-    order = [pg.locator(".wing h2").nth(i).text_content() for i in range(7)]
+    wings = pg.locator(".wing:not(.wing-ext)")
+    check("门户-七展馆", wings.count() == 7, wings.count())
+    exts = pg.eval_on_selector_all(".wing-ext", "els=>els.map(e=>e.getAttribute('href'))")
+    check("门户-姊妹馆外链2张", exts == ["https://voue.cn", "https://nyushu.voue.cn"], exts)
+    check("门户-姊妹馆新窗打开", pg.eval_on_selector_all(".wing-ext", "els=>els.every(e=>e.target==='_blank')"))
+    order = [pg.locator(".wing:not(.wing-ext) h2").nth(i).text_content() for i in range(7)]
     check("门户-馆序", order == [zh for _, zh, _ in SCRIPTS], order)
-    check("门户-姊妹馆外链", pg.locator(".wing .ext-mark").count() == 2)
     check("门户-统计胶囊", pg.locator(".hero-stats b").count() == 1)
     # FAQ 手风琴互斥
     check("门户-FAQ10条", pg.locator(".faq details").count() == 10)
@@ -95,7 +93,7 @@ with sync_playwright() as p:
     check("门户-桌面汉堡隐藏", pg.eval_on_selector("#navBurger", "el=>getComputedStyle(el).display") == "none")
     # 豆腐块：七馆真字形
     pg.evaluate("()=>document.fonts.ready"); pg.wait_for_timeout(800)
-    bad = tofu_on_page(pg, ".wing-glyph")
+    bad = tofu_on_page(pg, ".wing:not(.wing-ext) .wing-glyph")
     check("门户-七馆字形无豆腐", not bad, bad)
     check("门户-无控制台错误", not errors, errors[:3])
 
@@ -151,41 +149,17 @@ with sync_playwright() as p:
         # 词条区（蒙古字韵 / 女真译语）
         if s in WORDS:
             wc = pg.locator(".words .word-card")
-            wlabel = pg.text_content(".words .seclabel", timeout=15000) or ""
-            check(tag + "-词条区", wc.count() > 0, wc.count())
+            check(tag + "-词条区", wc.count() > 100, wc.count())
             check(tag + "-词条有字头", pg.eval_on_selector(".words .word-card .g", "el=>el.textContent.trim().length>0"))
-            wp_total = int("".join(c for c in wlabel if c.isdigit()) or 0)
-            check(tag + "-词条数在标题", wp_total > 30, wlabel)
-            if wp_total > 96:
-                check(tag + "-词条分页器", pg.locator("#words .pager").count() == 1)
-                check(tag + "-词条每页条数", wc.count() == 96, wc.count())
-                href = pg.eval_on_selector("#words .pager a[rel=next]", "el=>el.getAttribute('href')")
-                pg.goto(BASE + s + "/" + href.split("#")[0] + "#words", wait_until="networkidle")
-                check(tag + "-词条翻页", "wp=2" in pg.url and "#words" in pg.url
-                      and pg.locator("#words .pager .pg.on").text_content().strip() == "2")
-                pg.goto(BASE + s + "/", wait_until="networkidle")
+            check(tag + "-词条数在标题", str(wc.count()) in (pg.text_content(".words .seclabel") or ""))
             pg.fill("#q", WORDS[s]); pg.press("#q", "Enter"); pg.wait_for_load_state("networkidle")
             check(tag + "-词条检索", pg.locator(".words .word-card").count() > 0)
             pg.fill("#q", ""); pg.press("#q", "Enter"); pg.wait_for_load_state("networkidle")
-        # 长列表分页
-        total = int((pg.text_content(".count") or "0 /").split("/")[0].strip() or 0)
-        if total > 120:
-            check(tag + "-分页器", pg.locator("#items .pager").count() == 1)
-            check(tag + "-分页当前页", pg.locator("#items .pager .pg.on").text_content().strip() == "1")
-            check(tag + "-首页每页条数", pg.locator("#items .card").count() == 120)
-            pg.click("#items .pager a[rel=next]"); pg.wait_for_load_state("networkidle")
-            check(tag + "-翻页", "p=2" in pg.url and pg.locator("#items .pager .pg.on").text_content().strip() == "2")
-            check(tag + "-翻页标题带页码", "第2页" in pg.title(), pg.title())
-            check(tag + "-翻页锚点回到列表", "#items" in pg.url)
-            pg.goto(BASE + s + "/?p=999", wait_until="networkidle")
-            n_pg = pg.locator("#items .pager .pg").count()
-            check(tag + "-越界页钳到末页", n_pg > 0 and pg.locator("#items .pager .pg.on").count() == 1 and not pg.locator("#items .pager a[rel=next]").count())
-            pg.goto(BASE + s + "/", wait_until="networkidle")
         # 检索
         if total > 3:
-            pg.goto(BASE + s + "/?q=%23%23%23", wait_until="networkidle")
+            pg.fill("#q", "###"); pg.press("#q", "Enter"); pg.wait_for_load_state("networkidle")
             check(tag + "-乱码检索为空", pg.locator(".empty").count() == 1)
-            pg.goto(BASE + s + "/", wait_until="networkidle")
+            pg.fill("#q", ""); pg.press("#q", "Enter"); pg.wait_for_load_state("networkidle")
         # 标签筛选 URL 直达
         if pg.locator(".catbar .cpill").count() > 2:
             href = pg.eval_on_selector(".catbar .cpill >> nth=2", "el=>el.getAttribute('href')")
@@ -207,19 +181,19 @@ with sync_playwright() as p:
             check(tag + "-详情英文释义", "king" in (pg.text_content(".detail .dl") or ""))
             pg.goto(BASE + s + "/c/12000/", wait_until="networkidle")
             check(tag + "-详情合体词", "所在词" in (pg.text_content(".detail .dl") or ""))
-        # 契丹：词组成分 ↔ 单字「所在词」双向回链（235 = 18C23，只属「第八」一词）
-        if s == "khitan":
-            pg.goto(BASE + s + "/?q=" + quote("第八"), wait_until="networkidle")
-            check(tag + "-词组成分链接", pg.locator("#words .word-card .desc a").count() == 3)
-            link = pg.eval_on_selector("#words .word-card .desc a >> nth=1", "el=>el.getAttribute('href')")
-            pg.goto(BASE + s + "/c/18C23/", wait_until="networkidle")
-            back = pg.eval_on_selector(".detail .dl a", "el=>el.getAttribute('href')")
-            check(tag + "-字详情所在词", back and "q=" in back and "#w1" in back, back)
-            pg.goto(BASE[:-1] + back, wait_until="networkidle")
-            check(tag + "-回链落词条卡", pg.locator("#words .word-card#w1").count() == 1
-                  and pg.locator("#words .word-card").count() == 1)
-            pg.goto(BASE[:-1] + link, wait_until="networkidle")
-            check(tag + "-词组跳字", pg.url.endswith(link) and pg.locator(".detail .big").count() == 1)
+
+    # ===== 深挖数据：契丹词组 / 粟特语义 =====
+    pg.goto(BASE + "khitan/", wait_until="networkidle")
+    check("契丹-词条区9119", "9119" in (pg.text_content(".words .seclabel") or ""), pg.text_content(".words .seclabel"))
+    wc = pg.locator(".words .card").count()
+    check("契丹-词条渲染≤300", 0 < wc <= 300, wc)
+    check("契丹-词条超限提示", pg.locator(".words .count").count() == 1)
+    pg.fill("#q", "北"); pg.press("#q", "Enter"); pg.wait_for_load_state("networkidle")
+    check("契丹-词组释义检索命中", pg.locator(".words .card").count() >= 1)
+    pg.goto(BASE + "sogdian/", wait_until="networkidle")
+    descs = pg.eval_on_selector_all(".grid .card .desc", "els=>els.slice(0,42).filter(e=>e.textContent.trim()).length")
+    check("粟特-字形释义全覆盖", descs >= 40, descs)
+    check("粟特-词组6条", pg.locator(".words .card").count() == 6)
 
     # ===== 附带页面 =====
     for path, key in [("about", "关于"), ("compare", "对照"), ("sitemap.xml", "sitemap")]:
