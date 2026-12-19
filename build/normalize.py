@@ -139,6 +139,28 @@ def norm_phagspa():
 
 
 # ---------- 回鹘 ----------
+# 上游字母落在 U+10F30–10F43（粟特区块），字与码位不一致；NotoSerifOldUyghur 的规范码位是
+# U+10F70–10F81（GIMEL-HETH 同形、无独立 Dotted Heth/Ž），按字母名映射。
+UYGHUR_CANON = {
+    "Aleph": 0x10F70, "Beth": 0x10F71, "Gimel": 0x10F72, "Heth": 0x10F72,
+    "Waw": 0x10F73, "Zayin": 0x10F74, "Dotted Zayin": 0x10F75, "Dotted Heth": 0x10F75,
+    "Yodh": 0x10F76, "Kaph": 0x10F77, "Lamedh": 0x10F78, "Lesh (hooked resh)": 0x10F81,
+    "Mem": 0x10F79, "Nun": 0x10F7A, "Samekh": 0x10F7B, "Pe": 0x10F7C, "Sadhe": 0x10F7D,
+    "Resh": 0x10F7E, "Shin": 0x10F7F, "Double-dotted Shin": 0x10F7F, "Taw": 0x10F80,
+}
+# 回鹘文数字以词书写（üč=三），无数字码位；区块余下是附标与标点
+UYGHUR_MARKS = [
+    (0x10F82, "Combining Dot Above", "·上加点", "辅音加点", "词首中 n 等加单点"),
+    (0x10F83, "Combining Dot Below", "·下加点", "辅音加点", ""),
+    (0x10F84, "Combining Two Dots Above", "·上双点", "辅音加点", "ng 写作 nun+双点上"),
+    (0x10F85, "Combining Two Dots Below", "·下双点", "辅音加点", ""),
+    (0x10F86, "Punctuation Bar", "竖线", "标点", "词/句分隔"),
+    (0x10F87, "Punctuation Two Bars", "双竖线", "标点", "句/段分隔"),
+    (0x10F88, "Punctuation Two Dots", "双点", "标点", "分句"),
+    (0x10F89, "Punctuation Four Dots", "四点", "标点", "句末/段末"),
+]
+
+
 def norm_uyghur():
     d = load("uyghur.json")
     if not d:
@@ -146,17 +168,19 @@ def norm_uyghur():
     items = []
     for l in d.get("letters", []):
         name = l.get("name", "") or ""
-        tag = "元音载体" if ("Aleph" in name or "元音" in (l.get("note") or "")) else "辅音字母"
-        cp = (l.get("cp") or "").lstrip("U+")
-        if not cp and l.get("g"):
-            cp = format(ord(l["g"][0]), "X")
+        cp = UYGHUR_CANON.get(name) or ord(l["g"][0])
         items.append(item(
-            glyph=l.get("g", ""), cp=cp, id=name,
+            glyph=chr(cp), cp=format(cp, "X"), id=name,
             translit=l.get("t", ""), ipa=l.get("ipa", ""),
-            gloss=l.get("note", ""),
-            tags=[tag],
+            gloss=l.get("note", "").replace("—", ""),
+            tags=["元音载体" if "Aleph" in name or "Waw" in name else "辅音字母"],
         ))
-    save("uyghur", items, {"font": "NotoSerifOldUyghur", "version": "2026.12.18"})
+    for cp, name, zh, tag, gloss in UYGHUR_MARKS:
+        items.append(item(glyph=chr(cp), cp=format(cp, "X"), id=name, name=zh, gloss=gloss, tags=[tag]))
+    words = [{"no": n, "seq": w["seq"], "zh": w.get("zh", ""), "tr": w.get("tr", ""),
+              "cat": w.get("lang", ""), "ref": w.get("src", "")}
+             for n, w in enumerate(d.get("words", []), 1) if w.get("seq")]
+    save("uyghur", items, {"font": "NotoSerifOldUyghur", "version": "2026.12.19"}, words)
 
 
 # ---------- 契丹小字 ----------

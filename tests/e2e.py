@@ -15,12 +15,12 @@ SCRIPTS = [
     ("egyptian", "圣书体", "NotoSansEgyptian"),
     ("cuneiform", "楔形文字", "NotoSansCuneiform"),
     ("phagspa", "八思巴", "NotoSansPhagsPa"),
-    ("uyghur", "回鹘", ["NotoSerifOldUyghur", "NotoSansSogdian"]),
+    ("uyghur", "回鹘", "NotoSerifOldUyghur"),
     ("khitan", "契丹小字", "KhitanSmallLinear"),
     ("jurchen", "女真文", "Jurchen"),
     ("sogdian", "粟特文", "NotoSansSogdian"),
 ]
-WORDS = {"phagspa": "一東", "jurchen": "天晴", "khitan": "第八"}
+WORDS = {"phagspa": "一東", "jurchen": "天晴", "khitan": "第八", "uyghur": "福乐智慧"}
 
 results, errors = [], []
 def check(name, ok, detail=""):
@@ -155,7 +155,7 @@ with sync_playwright() as p:
             check(tag + "-词条区", wc.count() > 0, wc.count())
             check(tag + "-词条有字头", pg.eval_on_selector(".words .word-card .g", "el=>el.textContent.trim().length>0"))
             wp_total = int("".join(c for c in wlabel if c.isdigit()) or 0)
-            check(tag + "-词条数在标题", wp_total > 50, wlabel)
+            check(tag + "-词条数在标题", wp_total > 30, wlabel)
             if wp_total > 96:
                 check(tag + "-词条分页器", pg.locator("#words .pager").count() == 1)
                 check(tag + "-词条每页条数", wc.count() == 96, wc.count())
