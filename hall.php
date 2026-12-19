@@ -114,7 +114,7 @@ page_start($title, $desc, '/' . $S . '/', script_font_css($S));
 <?php endif; ?>
 
 <?php
-// 词条区：蒙古字韵（spelling/rhyme/tone/chars）与女真译语（zh/rd/cat）两种形状
+// 词条区：蒙古字韵（spelling/rhyme/tone/chars）、契丹（seq/ids/tr/zh）、女真译语（zh/rd/cat）
 if ($wlist):
 ?>
 <section class="words" id="words">
@@ -138,10 +138,15 @@ if ($wlist):
           $isg  = false;
       }
   ?>
-    <div class="card word-card" data-script="<?= $isg ? h($S) : '' ?>">
+    <div class="card word-card" id="<?= word_key($w) ?>" data-script="<?= $isg ? h($S) : '' ?>">
       <div class="g"><?= h($head) ?></div>
       <div class="id"><?= h($sub) ?></div>
-      <div class="desc"><?= h($body) ?></div>
+      <div class="desc"><?= isset($w['seq'])
+          // 契丹词组：成分单字逐个回链（单字详情页 → 所在词）
+          ? implode('', array_map(fn($kid, $g) => $kid === '' ? h($g)
+                : '<a href="/' . h($S) . '/c/' . h((string) $kid) . '/">' . h($g) . '</a>',
+                $w['ids'] ?? [], mb_str_split($w['seq'])))
+          : h($body) ?></div>
     </div>
   <?php endforeach; ?>
   </div>

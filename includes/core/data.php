@@ -142,6 +142,25 @@ function script_words(string $script): array
     return script_data($script)['words'] ?? [];
 }
 
+/** 词条检索文本：蒙古字韵（拼写/韵/调/字）、契丹（字形串/转写/释义）、女真译语（释义/读音/门类） */
+function word_hay(array $w): string
+{
+    if (isset($w['chars'])) {
+        return $w['spelling'] . ' ' . $w['rhyme'] . ' ' . $w['tone'] . ' '
+            . implode(' ', array_map(fn($c) => implode(' ', array_filter($c, 'is_string')), $w['chars']));
+    }
+    if (isset($w['seq'])) {
+        return $w['seq'] . ' ' . ($w['tr'] ?? '') . ' ' . ($w['zh'] ?? '');
+    }
+    return ($w['zh'] ?? '') . ' ' . ($w['rd'] ?? '') . ' ' . ($w['cat'] ?? '');
+}
+
+/** 词条定位锚点：契丹用序号（稳定），其余用内容 hash */
+function word_key(array $w): string
+{
+    return isset($w['no']) ? 'w' . $w['no'] : 'w' . substr(md5(word_hay($w)), 0, 6);
+}
+
 /** 字形码点，空格分隔（无字形返回空） */
 function glyph_cps(array $it): string
 {
@@ -203,15 +222,7 @@ function search_words(string $script, string $q): array
     $ql = mb_strtolower($q, 'UTF-8');
     $out = [];
     foreach (script_words($script) as $w) {
-        if (isset($w['chars'])) {
-            $hay = $w['spelling'] . ' ' . $w['rhyme'] . ' ' . $w['tone'] . ' '
-                . implode(' ', array_map(fn($c) => implode(' ', array_filter($c, 'is_string')), $w['chars']));
-        } elseif (isset($w['seq'])) {
-            $hay = ($w['seq'] ?? '') . ' ' . ($w['tr'] ?? '') . ' ' . ($w['zh'] ?? '');
-        } else {
-            $hay = ($w['zh'] ?? '') . ' ' . ($w['rd'] ?? '') . ' ' . ($w['cat'] ?? '');
-        }
-        if (str_contains(mb_strtolower($hay, 'UTF-8'), $ql)) {
+        if (str_contains(mb_strtolower(word_hay($w), 'UTF-8'), $ql)) {
             $out[] = $w;
         }
     }

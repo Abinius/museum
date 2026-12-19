@@ -22,15 +22,17 @@ def load(name):
         return json.load(f)
 
 
-def save(script, items, meta_extra=None):
+def save(script, items, meta_extra=None, words=None):
     meta = {"script": script, "count": len(items)}
     if meta_extra:
         meta.update(meta_extra)
     out = {"meta": meta, "items": items}
+    if words is not None:
+        out["words"] = words
     p = os.path.join(OUT, script + ".json")
     with open(p, "w", encoding="utf-8") as f:
         json.dump(out, f, ensure_ascii=False, separators=(",", ":"))
-    print(f"  {script}: {len(items)} items -> {p}")
+    print(f"  {script}: {len(items)} items" + (f", {len(words)} words" if words else "") + f" -> {p}")
 
 
 def item(glyph="", cp="", id="", name="", translit="", ipa="", values=None,
@@ -177,17 +179,35 @@ def norm_khitan():
             tags=[{"sem": "语义", "phon": "语音", "un": "未释读"}.get(c.get("type", ""), c.get("type", ""))],
             ext={"kane": c.get("kane", ""), "type": c.get("type", ""), "mean": c.get("mean", [])},
         ))
-    words = [{
-        "seq": w.get("seq", ""), "zh": w.get("zh", ""),
-        "tr": w.get("tr", ""), "cat": w.get("lang", ""), "ref": w.get("ref", ""),
-    } for w in d.get("words", []) if w.get("seq")]
-    save("khitan", items, {"font": "KhitanSmallLinear", "version": "2026.12.19", "words": len(words)})
-    # save() 只写 items；words 单独合入
-    if words:
-        p = os.path.join(OUT, "khitan.json")
-        d2 = json.load(open(p, encoding="utf-8"))
-        d2["words"] = words
-        json.dump(d2, open(p, "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
+    # 词组：上游 ids 是 Kane 号；291/356 个成分能按 kane 直接命中，余下按字形反查
+    chars = d.get("chars", [])
+    by_g = {}
+    for c in chars:
+        by_g.setdefault(c.get("g", ""), []).append(c)
+    by_kane = {c.get("kane"): c for c in chars if c.get("kane")}
+    words, seqs = [], {}
+    for n, w in enumerate(d.get("words", []), 1):
+        if not w.get("seq"):
+            continue
+        word = {"no": n, "seq": w["seq"], "zh": w.get("zh", ""), "tr": w.get("tr", ""),
+                "cat": w.get("lang", ""), "ref": w.get("ref", ""), "ids": []}
+        seq = list(w["seq"])
+        kane_ids = list(w.get("ids") or []) + [None] * len(seq)   # 碑文整行无 ids，按字形反查
+        for kid, g in zip(kane_ids, seq):
+            c = by_kane.get(kid) or (by_g[g][0] if g in by_g else None)
+            if c is None:
+                word["ids"].append("")   # 占位保持与 seq 对齐
+                continue
+            word["ids"].append(re.sub(r"^U\+", "", c.get("cp", "")))   # 详情页键 = 码位
+            rec = {"seq": w["seq"], "zh": w.get("zh", ""), "no": n}
+            seqs.setdefault(id(c), []).append(rec)
+        words.append(word)
+    for c in chars:
+        iw = seqs.get(id(c))
+        if iw:
+            ext = next(i["ext"] for i in items if i["ext"].get("kane") == c.get("kane") and i["glyph"] == c.get("g", ""))
+            ext["in_words"] = iw
+    save("khitan", items, {"font": "KhitanSmallLinear", "version": "2026.12.19"}, words)
 
 
 # ---------- 粟特 / 旧粟特 ----------

@@ -5,6 +5,7 @@
 """
 import json
 import sys
+from urllib.parse import quote
 from playwright.sync_api import sync_playwright
 
 sys.stdout.reconfigure(encoding="utf-8", errors="backslashreplace")  # 字形含 astral 码位，GBK 控制台会崩
@@ -206,6 +207,19 @@ with sync_playwright() as p:
             check(tag + "-详情英文释义", "king" in (pg.text_content(".detail .dl") or ""))
             pg.goto(BASE + s + "/c/12000/", wait_until="networkidle")
             check(tag + "-详情合体词", "所在词" in (pg.text_content(".detail .dl") or ""))
+        # 契丹：词组成分 ↔ 单字「所在词」双向回链（235 = 18C23，只属「第八」一词）
+        if s == "khitan":
+            pg.goto(BASE + s + "/?q=" + quote("第八"), wait_until="networkidle")
+            check(tag + "-词组成分链接", pg.locator("#words .word-card .desc a").count() == 3)
+            link = pg.eval_on_selector("#words .word-card .desc a >> nth=1", "el=>el.getAttribute('href')")
+            pg.goto(BASE + s + "/c/18C23/", wait_until="networkidle")
+            back = pg.eval_on_selector(".detail .dl a", "el=>el.getAttribute('href')")
+            check(tag + "-字详情所在词", back and "q=" in back and "#w1" in back, back)
+            pg.goto(BASE[:-1] + back, wait_until="networkidle")
+            check(tag + "-回链落词条卡", pg.locator("#words .word-card#w1").count() == 1
+                  and pg.locator("#words .word-card").count() == 1)
+            pg.goto(BASE[:-1] + link, wait_until="networkidle")
+            check(tag + "-词组跳字", pg.url.endswith(link) and pg.locator(".detail .big").count() == 1)
 
     # ===== 附带页面 =====
     for path, key in [("about", "关于"), ("compare", "对照"), ("sitemap.xml", "sitemap")]:

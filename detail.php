@@ -50,6 +50,11 @@ page_start($title, $desc, item_url($S, $it), script_font_css($S));
     <?php if (($it['reading']['ipa'] ?? '')): ?><dt>IPA</dt><dd><?= h($it['reading']['ipa']) ?></dd><?php endif; ?>
     <?php if (!empty($it['reading']['values'])): ?><dt>读音</dt><dd><?= h(implode(' · ', $it['reading']['values'])) ?></dd><?php endif; ?>
     <?php $ext_label = ['gloss_en' => '英译', 'lemmas' => '词目', 'in_words' => '所在词', 'rad' => '部首', 'strokes' => '笔画', 'nc' => '词条号', 'freq' => '词频', 'ref' => '出处', 'sem' => '语义类', 'cat' => '类别', 'kane' => 'Kane 编号', 'type' => '类型', 'mean' => '义', 'in_spellings' => '所在拼写', 'compound' => '合体']; ?>
+    <?php if (!empty($it['ext']['in_words'])): // 所在词：契丹 {no,seq,zh} 回链词条卡；楔形 {g,w,def} 纯文本 ?>
+    <dt>所在词</dt><dd><?= implode("\n", array_map(fn($w) => isset($w['no'])
+        ? '<a href="/' . h($S) . '/?q=' . rawurlencode($w['seq']) . '#w' . (int) $w['no'] . '">' . h($w['seq'] . ' ' . $w['zh']) . '</a>'
+        : h($w['g'] . ' ' . $w['w'] . ' — ' . $w['def']), $it['ext']['in_words'])) ?></dd>
+    <?php unset($it['ext']['in_words']); endif; ?>
     <?php foreach (($it['ext'] ?? []) as $k => $v): if ($v === '' || $v === null || is_bool($v) || $k === 'src') continue;
       if (is_array($v)):
         $rows = array_values(array_filter(array_map(fn($r) => is_array($r) ? implode(' — ', array_filter(array_map('strval', $r))) : (string) $r, $v)));
