@@ -177,11 +177,28 @@ def norm_khitan():
             tags=[{"sem": "语义", "phon": "语音", "un": "未释读"}.get(c.get("type", ""), c.get("type", ""))],
             ext={"kane": c.get("kane", ""), "type": c.get("type", ""), "mean": c.get("mean", [])},
         ))
-    save("khitan", items, {"font": "KhitanSmallLinear", "version": "2026.12.18"})
+    words = [{
+        "seq": w.get("seq", ""), "zh": w.get("zh", ""),
+        "tr": w.get("tr", ""), "cat": w.get("lang", ""), "ref": w.get("ref", ""),
+    } for w in d.get("words", []) if w.get("seq")]
+    save("khitan", items, {"font": "KhitanSmallLinear", "version": "2026.12.19", "words": len(words)})
+    # save() 只写 items；words 单独合入
+    if words:
+        p = os.path.join(OUT, "khitan.json")
+        d2 = json.load(open(p, encoding="utf-8"))
+        d2["words"] = words
+        json.dump(d2, open(p, "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
 
 
 # ---------- 粟特 / 旧粟特 ----------
-VOWEL_NAMES = {"ALEPH", "HE", "WAW", "YODH", "AYIN"}
+# U+10F00–10F26 / U+10F30–10F59 字母名 → 转写/IPA（Unicode 官方名 + 通用转写）
+SOGDIAN_LETTERS = {
+    "ALEPH": "ʾ", "BETH": "b", "GIMEL": "g", "HE": "h", "WAW": "w", "ZAYIN": "z",
+    "HETH": "ḥ", "TETH": "ṭ", "YODH": "y", "KAPH": "k", "LAMEDH": "l", "MEM": "m",
+    "NUN": "n", "SAMEKH": "s", "AYIN": "ʿ", "PE": "p", "TSADE": "ṣ", "QOPH": "q",
+    "RESH": "r", "SHIN": "š", "TAW": "t",
+}
+SOGDIAN_VOWEL = {"ALEPH", "HE", "WAW", "YODH", "AYIN"}
 
 
 def norm_sogdian(script, fname):
@@ -190,17 +207,18 @@ def norm_sogdian(script, fname):
         return
     items = []
     for l in d.get("letters", []):
-        name = l.get("name", "") or ""
+        name = (l.get("name", "") or "").strip()
         word = name.split()[-1] if name else ""
-        tag = "元音载体" if word in VOWEL_NAMES else "辅音字母"
+        tr = SOGDIAN_LETTERS.get(word, l.get("t", "") or "")
+        tag = "元音载体" if word in SOGDIAN_VOWEL else "辅音字母"
         items.append(item(
             glyph=l.get("g", ""), cp=re.sub(r"^U\+", "", l.get("cp", "")),
-            id=name, name=name,
-            translit=l.get("t", ""), ipa=l.get("ipa", ""),
+            id=name, name=word or name,
+            translit=tr, ipa=l.get("ipa", ""),
             gloss=l.get("note", ""),
             tags=[tag],
         ))
-    save(script, items, {"font": "NotoSansSogdian", "version": "2026.12.18"})
+    save(script, items, {"font": "NotoSansSogdian", "version": "2026.12.19"})
 
 
 def main():

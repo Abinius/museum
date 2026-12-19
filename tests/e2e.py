@@ -7,6 +7,8 @@ import json
 import sys
 from playwright.sync_api import sync_playwright
 
+sys.stdout.reconfigure(encoding="utf-8", errors="backslashreplace")  # 字形含 astral 码位，GBK 控制台会崩
+
 BASE = (sys.argv[1] if len(sys.argv) > 1 else "http://127.0.0.1:8091/").rstrip("/") + "/"
 SCRIPTS = [
     ("egyptian", "圣书体", "NotoSansEgyptian"),
@@ -17,7 +19,7 @@ SCRIPTS = [
     ("jurchen", "女真文", "Jurchen"),
     ("sogdian", "粟特文", "NotoSansSogdian"),
 ]
-WORDS = {"phagspa": "一東", "jurchen": "天晴"}
+WORDS = {"phagspa": "一東", "jurchen": "天晴", "khitan": "第八"}
 
 results, errors = [], []
 def check(name, ok, detail=""):
@@ -51,6 +53,7 @@ TOFU_JS = """
 
 def tofu_on_page(pg, selector, fam_attr="data-script", limit=24):
     fams = dict((s, f) for s, _, f in SCRIPTS)
+    fams.update({"tangut": "TangutMVP", "nyushu": "NyushuSerif"})
     els = pg.eval_on_selector_all(selector, "els=>els.slice(0,%d).map(e=>({t:e.textContent.trim(),f:e.getAttribute('%s')}))" % (limit, fam_attr))
     bad = []
     for e in els:
@@ -73,9 +76,10 @@ with sync_playwright() as p:
     pg.goto(BASE, wait_until="networkidle"); pg.wait_for_timeout(800)
     check("门户-HTTP200标题", "掌中珠" in pg.title())
     wings = pg.locator(".wing")
-    check("门户-七展馆", wings.count() == 7, wings.count())
+    check("门户-七馆+两姊妹馆", wings.count() == 9, wings.count())
     order = [pg.locator(".wing h2").nth(i).text_content() for i in range(7)]
     check("门户-馆序", order == [zh for _, zh, _ in SCRIPTS], order)
+    check("门户-姊妹馆外链", pg.locator(".wing .ext-mark").count() == 2)
     check("门户-统计胶囊", pg.locator(".hero-stats b").count() == 1)
     # FAQ 手风琴互斥
     check("门户-FAQ10条", pg.locator(".faq details").count() == 10)
@@ -146,17 +150,41 @@ with sync_playwright() as p:
         # 词条区（蒙古字韵 / 女真译语）
         if s in WORDS:
             wc = pg.locator(".words .word-card")
-            check(tag + "-词条区", wc.count() > 100, wc.count())
+            wlabel = pg.text_content(".words .seclabel", timeout=15000) or ""
+            check(tag + "-词条区", wc.count() > 0, wc.count())
             check(tag + "-词条有字头", pg.eval_on_selector(".words .word-card .g", "el=>el.textContent.trim().length>0"))
-            check(tag + "-词条数在标题", str(wc.count()) in (pg.text_content(".words .seclabel") or ""))
+            wp_total = int("".join(c for c in wlabel if c.isdigit()) or 0)
+            check(tag + "-词条数在标题", wp_total > 50, wlabel)
+            if wp_total > 96:
+                check(tag + "-词条分页器", pg.locator("#words .pager").count() == 1)
+                check(tag + "-词条每页条数", wc.count() == 96, wc.count())
+                href = pg.eval_on_selector("#words .pager a[rel=next]", "el=>el.getAttribute('href')")
+                pg.goto(BASE + s + "/" + href.split("#")[0] + "#words", wait_until="networkidle")
+                check(tag + "-词条翻页", "wp=2" in pg.url and "#words" in pg.url
+                      and pg.locator("#words .pager .pg.on").text_content().strip() == "2")
+                pg.goto(BASE + s + "/", wait_until="networkidle")
             pg.fill("#q", WORDS[s]); pg.press("#q", "Enter"); pg.wait_for_load_state("networkidle")
             check(tag + "-词条检索", pg.locator(".words .word-card").count() > 0)
             pg.fill("#q", ""); pg.press("#q", "Enter"); pg.wait_for_load_state("networkidle")
+        # 长列表分页
+        total = int((pg.text_content(".count") or "0 /").split("/")[0].strip() or 0)
+        if total > 120:
+            check(tag + "-分页器", pg.locator("#items .pager").count() == 1)
+            check(tag + "-分页当前页", pg.locator("#items .pager .pg.on").text_content().strip() == "1")
+            check(tag + "-首页每页条数", pg.locator("#items .card").count() == 120)
+            pg.click("#items .pager a[rel=next]"); pg.wait_for_load_state("networkidle")
+            check(tag + "-翻页", "p=2" in pg.url and pg.locator("#items .pager .pg.on").text_content().strip() == "2")
+            check(tag + "-翻页标题带页码", "第2页" in pg.title(), pg.title())
+            check(tag + "-翻页锚点回到列表", "#items" in pg.url)
+            pg.goto(BASE + s + "/?p=999", wait_until="networkidle")
+            n_pg = pg.locator("#items .pager .pg").count()
+            check(tag + "-越界页钳到末页", n_pg > 0 and pg.locator("#items .pager .pg.on").count() == 1 and not pg.locator("#items .pager a[rel=next]").count())
+            pg.goto(BASE + s + "/", wait_until="networkidle")
         # 检索
         if total > 3:
-            pg.fill("#q", "###"); pg.press("#q", "Enter"); pg.wait_for_load_state("networkidle")
+            pg.goto(BASE + s + "/?q=%23%23%23", wait_until="networkidle")
             check(tag + "-乱码检索为空", pg.locator(".empty").count() == 1)
-            pg.fill("#q", ""); pg.press("#q", "Enter"); pg.wait_for_load_state("networkidle")
+            pg.goto(BASE + s + "/", wait_until="networkidle")
         # 标签筛选 URL 直达
         if pg.locator(".catbar .cpill").count() > 2:
             href = pg.eval_on_selector(".catbar .cpill >> nth=2", "el=>el.getAttribute('href')")

@@ -86,6 +86,43 @@ function script_axes(string $script): array
     return $out;
 }
 
+/**
+ * 长列表分页：按 ?$param=N 切片；页码只显示当前页前后各两页及首末页。
+ * $anchor：链接附 #id，避免跳页后停在页面中部。
+ * 返回 [当前页, 页数, 切片, 页码 HTML]。
+ */
+function paginate(array $list, int $per = 120, string $param = 'p', string $anchor = ''): array
+{
+    $pages = max(1, (int) ceil(count($list) / $per));
+    $p = min($pages, max(1, (int) ($_GET[$param] ?? 1)));
+    $html = '';
+    if ($pages > 1) {
+        $qs = array_diff_key($_GET, [$param => 1]);
+        $base = '?' . http_build_query($qs) . ($qs ? '&' : '');
+        $url = fn(int $n) => h($base . $param . '=' . $n . ($anchor !== '' ? '#' . $anchor : ''));
+        $win = [1, $p - 2, $p - 1, $p, $p + 1, $p + 2, $pages];
+        $html = '<nav class="pager" aria-label="分页">';
+        $html .= $p > 1
+            ? '<a class="pg" href="' . $url($p - 1) . '" rel="prev" aria-label="上一页">←</a>'
+            : '<span class="pg off" aria-hidden="true">←</span>';
+        $prev = 0;
+        foreach (array_unique(array_filter($win, fn($n) => $n >= 1 && $n <= $pages)) as $n) {
+            if ($prev && $n > $prev + 1) {
+                $html .= '<span class="pg gap">…</span>';
+            }
+            $html .= $n === $p
+                ? '<span class="pg on" aria-current="page">' . $n . '</span>'
+                : '<a class="pg" href="' . $url($n) . '">' . $n . '</a>';
+            $prev = $n;
+        }
+        $html .= $p < $pages
+            ? '<a class="pg" href="' . $url($p + 1) . '" rel="next" aria-label="下一页">→</a>'
+            : '<span class="pg off" aria-hidden="true">→</span>';
+        $html .= '</nav>';
+    }
+    return [$p, $pages, array_slice($list, ($p - 1) * $per, $per), $html];
+}
+
 /** 全站统计（首页卡片用） */
 function museum_stats(): array
 {
@@ -157,7 +194,7 @@ function search_items(string $script, string $q): array
     return $out;
 }
 
-/** 词条检索：蒙古字韵（拼写/韵部/声调/汉字/音值）与女真译语（释义/读音/门类） */
+/** 词条检索：蒙古字韵（拼写/韵部/声调/汉字/音值）、契丹（字形/转写/释义）、女真译语（释义/读音/门类） */
 function search_words(string $script, string $q): array
 {
     if ($q === '') {
@@ -169,6 +206,8 @@ function search_words(string $script, string $q): array
         if (isset($w['chars'])) {
             $hay = $w['spelling'] . ' ' . $w['rhyme'] . ' ' . $w['tone'] . ' '
                 . implode(' ', array_map(fn($c) => implode(' ', array_filter($c, 'is_string')), $w['chars']));
+        } elseif (isset($w['seq'])) {
+            $hay = ($w['seq'] ?? '') . ' ' . ($w['tr'] ?? '') . ' ' . ($w['zh'] ?? '');
         } else {
             $hay = ($w['zh'] ?? '') . ' ' . ($w['rd'] ?? '') . ' ' . ($w['cat'] ?? '');
         }

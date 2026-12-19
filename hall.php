@@ -40,7 +40,12 @@ if ($tag !== '') {
 $axes = script_axes($S);
 arsort($axes);
 
-$title = BRAND_HEAD . ' · ' . $info['zh'];
+$matched = count($list);
+$wmatched = count($wlist);
+[$p, , $list, $phtml]   = paginate($list, 120, 'p', 'items');
+[, , $wlist, $wphtml]   = paginate($wlist, 96, 'wp', 'words');
+
+$title = BRAND_HEAD . ' · ' . $info['zh'] . ($p > 1 ? ' · 第' . $p . '页' : '');
 $desc  = ($meta['description'] ?? '') !== '' ? (string) $meta['description'] : $info['zh'] . '字形、读音与释义。';
 
 page_start($title, $desc, '/' . $S . '/', script_font_css($S));
@@ -84,12 +89,13 @@ page_start($title, $desc, '/' . $S . '/', script_font_css($S));
 </div>
 <?php endif; ?>
 
-<div class="count" aria-live="polite"><?= count($list) ?> / <?= count($items) ?><a class="rand-link" href="<?= h(item_url($S, $items[array_rand($items)])) ?>">随机一字 →</a></div>
+<div class="count" aria-live="polite"><?= $matched ?> / <?= count($items) ?><a class="rand-link" href="<?= h(item_url($S, $items[array_rand($items)])) ?>">随机一字 →</a></div>
 
-<?php if (!$list && !$wlist): ?>
+<?php if (!$matched && !$wmatched): ?>
 <div class="empty">查无此符</div>
 <?php endif; ?>
 <?php if ($list): ?>
+<div id="items">
 <div class="grid">
 <?php foreach ($list as $it):
     $glyph = (string) ($it['glyph'] ?? '');
@@ -103,33 +109,43 @@ page_start($title, $desc, '/' . $S . '/', script_font_css($S));
   </a>
 <?php endforeach; ?>
 </div>
+<?= $phtml ?>
+</div>
 <?php endif; ?>
 
 <?php
 // 词条区：蒙古字韵（spelling/rhyme/tone/chars）与女真译语（zh/rd/cat）两种形状
 if ($wlist):
 ?>
-<section class="words">
-  <div class="seclabel"><span>詞條 · <?= count($wlist) ?></span></div>
+<section class="words" id="words">
+  <div class="seclabel"><span>詞條 · <?= $wmatched ?></span></div>
   <div class="grid">
   <?php foreach ($wlist as $w):
-      if (isset($w['spelling'])) {
+      if (isset($w['spelling'])) {                       // 蒙古字韵：拼写/韵/调
           $head = (string) $w['spelling'];
           $sub  = $w['rhyme'] . ' ' . $w['tone'];
           $body = implode('', array_column($w['chars'] ?? [], 'char'));
-      } else {
+          $isg  = true;
+      } elseif (isset($w['seq'])) {                     // 契丹：字形串/转写
+          $head = (string) $w['seq'];
+          $sub  = (string) ($w['tr'] ?? '');
+          $body = (string) ($w['zh'] ?? '');
+          $isg  = true;
+      } else {                                          // 女真译语：释义/门类
           $head = (string) ($w['zh'] ?? '');
           $sub  = (string) ($w['cat'] ?? '');
           $body = (string) ($w['rd'] ?? '');
+          $isg  = false;
       }
   ?>
-    <div class="card word-card" data-script="<?= isset($w['spelling']) ? h($S) : '' ?>">
+    <div class="card word-card" data-script="<?= $isg ? h($S) : '' ?>">
       <div class="g"><?= h($head) ?></div>
       <div class="id"><?= h($sub) ?></div>
       <div class="desc"><?= h($body) ?></div>
     </div>
   <?php endforeach; ?>
   </div>
+  <?= $wphtml ?>
 </section>
 <?php endif; ?>
 

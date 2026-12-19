@@ -49,8 +49,8 @@ page_start($title, $desc, item_url($S, $it), script_font_css($S));
     <?php if (($it['reading']['translit'] ?? '')): ?><dt>转写</dt><dd><?= h($it['reading']['translit']) ?></dd><?php endif; ?>
     <?php if (($it['reading']['ipa'] ?? '')): ?><dt>IPA</dt><dd><?= h($it['reading']['ipa']) ?></dd><?php endif; ?>
     <?php if (!empty($it['reading']['values'])): ?><dt>读音</dt><dd><?= h(implode(' · ', $it['reading']['values'])) ?></dd><?php endif; ?>
-    <?php $ext_label = ['gloss_en' => '英译', 'lemmas' => '词目', 'in_words' => '所在词']; ?>
-    <?php foreach (($it['ext'] ?? []) as $k => $v): if ($v === '' || $v === null || is_bool($v)) continue;
+    <?php $ext_label = ['gloss_en' => '英译', 'lemmas' => '词目', 'in_words' => '所在词', 'rad' => '部首', 'strokes' => '笔画', 'nc' => '词条号', 'freq' => '词频', 'ref' => '出处', 'sem' => '语义类', 'cat' => '类别', 'kane' => 'Kane 编号', 'type' => '类型', 'mean' => '义', 'in_spellings' => '所在拼写', 'compound' => '合体']; ?>
+    <?php foreach (($it['ext'] ?? []) as $k => $v): if ($v === '' || $v === null || is_bool($v) || $k === 'src') continue;
       if (is_array($v)):
         $rows = array_values(array_filter(array_map(fn($r) => is_array($r) ? implode(' — ', array_filter(array_map('strval', $r))) : (string) $r, $v)));
         if (!$rows) continue; ?>
